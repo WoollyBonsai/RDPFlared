@@ -19,8 +19,8 @@
             <VisualBrush x:Key="HintText" TileMode="None" Stretch="None" AlignmentX="Left">
                 <VisualBrush.Visual>
                     <Grid VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource TextBlockBase}" FontStyle="Italic" Text="quick connect e.g. 192.168.0.100:3389 or cf://rdp.example.com" Foreground="Black" Opacity="0.5" FontSize="{DynamicResource GlobalFontSizeTitle}" />
-                        <TextBlock Style="{StaticResource TextBlockBase}" FontStyle="Italic" Text="quick connect e.g. 192.168.0.100:3389 or cf://rdp.example.com" Foreground="White" Opacity="0.5" FontSize="{DynamicResource GlobalFontSizeTitle}" />
+                        <TextBlock Style="{StaticResource TextBlockBase}" FontStyle="Italic" Text="quick connect e.g. 192.168.0.100:3389 or cf://host.example.com" Foreground="Black" Opacity="0.5" FontSize="{DynamicResource GlobalFontSizeTitle}" />
+                        <TextBlock Style="{StaticResource TextBlockBase}" FontStyle="Italic" Text="quick connect e.g. 192.168.0.100:3389 or cf://host.example.com" Foreground="White" Opacity="0.5" FontSize="{DynamicResource GlobalFontSizeTitle}" />
                     </Grid>
                 </VisualBrush.Visual>
             </VisualBrush>

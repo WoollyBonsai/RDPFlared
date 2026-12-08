@@ -4,7 +4,6 @@ using System.Linq;
 using Newtonsoft.Json;
 using _1RM.Model.Protocol.Base;
 using _1RM.Service;
-using _1RM.Service.Cloudflared;
 using _1RM.Utils.RdpFile;
 using Shawn.Utils;
 using System.Collections.Generic;
@@ -140,98 +139,7 @@ namespace _1RM.Model.Protocol
             set => SetAndNotifyIfChanged(ref _loadBalanceInfo, value);
         }
 
-        #region Cloudflare Tunnel
-
-        private bool? _useCloudflareTunnel = false;
-        [DefaultValue(false)]
-        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate, NullValueHandling = NullValueHandling.Ignore)]
-        public bool? UseCloudflareTunnel
-        {
-            get => _useCloudflareTunnel;
-            set
-            {
-                if (SetAndNotifyIfChanged(ref _useCloudflareTunnel, value))
-                {
-                    if (value == true && string.IsNullOrWhiteSpace(_cloudflareHostname) && !string.IsNullOrWhiteSpace(Address))
-                    {
-                        CloudflareHostname = Address;
-                    }
-                    RaisePropertyChanged(nameof(SubTitle));
-                    RaisePropertyChanged(nameof(Address));
-                    RaisePropertyChanged(nameof(CloudflareHostname));
-                }
-            }
-        }
-
-        private string _cloudflareHostname = "";
-        public string CloudflareHostname
-        {
-            get => _cloudflareHostname;
-            set
-            {
-                var oldNormalized = CloudflaredTunnelHelper.NormalizeHostname(_cloudflareHostname);
-                if (SetAndNotifyIfChanged(ref _cloudflareHostname, value))
-                {
-                    var normalized = CloudflaredTunnelHelper.NormalizeHostname(value);
-                    if (string.IsNullOrEmpty(DisplayName) || DisplayName == oldNormalized || DisplayName == _cloudflareHostname)
-                    {
-                        if (!string.IsNullOrEmpty(normalized))
-                        {
-                            DisplayName = normalized;
-                        }
-                    }
-                    RaisePropertyChanged(nameof(SubTitle));
-                    RaisePropertyChanged(nameof(Address));
-                }
-            }
-        }
-
-        private string _cloudflareServiceTokenId = "";
-        public string CloudflareServiceTokenId
-        {
-            get => _cloudflareServiceTokenId;
-            set => SetAndNotifyIfChanged(ref _cloudflareServiceTokenId, value);
-        }
-
-        private string _cloudflareServiceTokenSecret = "";
-        public string CloudflareServiceTokenSecret
-        {
-            get => _cloudflareServiceTokenSecret;
-            set => SetAndNotifyIfChanged(ref _cloudflareServiceTokenSecret, value);
-        }
-
-        [JsonIgnore]
-        public string? ActiveTunnelId { get; set; }
-
-        public string GetNormalizedCloudflareHostname()
-        {
-            return CloudflaredTunnelHelper.NormalizeHostname(CloudflareHostname, Address);
-        }
-
-        protected override string GetSubTitle()
-        {
-            if (UseCloudflareTunnel == true)
-            {
-                var cfHost = GetNormalizedCloudflareHostname();
-                if (!string.IsNullOrWhiteSpace(cfHost))
-                {
-                    return string.IsNullOrEmpty(UserName) ? $"cf://{cfHost}" : $"cf://{cfHost} ({UserName})";
-                }
-            }
-            return base.GetSubTitle();
-        }
-
-        public override string BuildConnectionId()
-        {
-            if (UseCloudflareTunnel == true)
-            {
-                var cfHost = GetNormalizedCloudflareHostname();
-                return $"{Id}_cf://{cfHost}({MD5Helper.GetMd5Hash16BitString(Password)}@{UserName})";
-            }
-            return base.BuildConnectionId();
-        }
-
-        #endregion Cloudflare Tunnel
+        public override bool ShowCloudflareTunnelInput() => true;
 
         #region Display
 
@@ -1130,30 +1038,6 @@ namespace _1RM.Model.Protocol
             {
                 switch (columnName)
                 {
-                    case nameof(Address):
-                        {
-                            if (UseCloudflareTunnel == true && !string.IsNullOrWhiteSpace(GetNormalizedCloudflareHostname()))
-                            {
-                                return "";
-                            }
-                            return base[columnName];
-                        }
-                    case nameof(CloudflareHostname):
-                        {
-                            if (UseCloudflareTunnel == true)
-                            {
-                                var normalized = GetNormalizedCloudflareHostname();
-                                if (string.IsNullOrWhiteSpace(normalized))
-                                {
-                                    return IoC.Translate(LanguageService.CAN_NOT_BE_EMPTY);
-                                }
-                                if (!CloudflaredTunnelHelper.IsValidHostname(normalized))
-                                {
-                                    return "Invalid Cloudflare hostname or URL";
-                                }
-                            }
-                            return "";
-                        }
                     case nameof(RdpControlAdditionalSettings):
                         {
                             var sss = SplitAdditionalSettings(RdpControlAdditionalSettings);

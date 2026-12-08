@@ -3,39 +3,125 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:_1RM.Controls"
              xmlns:utils="clr-namespace:_1RM.View.Editor.Forms.Utils"
              mc:Ignorable="d" 
-             d:DataContext="{d:DesignInstance utils:CredentialViewModel}"
+             d:DataContext="{d:DesignInstance utils:HostViewModel}"
              d:DesignHeight="450" d:DesignWidth="800">
     <StackPanel>
 
-        <Grid Style="{StaticResource EditorRowGrid}">
+        <Grid Style="{StaticResource EditorRowGrid}"
+              Visibility="{Binding New.CanUseCloudflareTunnel, Converter={StaticResource ConverterBool2Visible}}">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="{DynamicResource Hostname}"></TextBlock>
-                <Grid Style="{StaticResource EditorRowGridInput}">
-                    <TextBox Text="{Binding New.Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, NotifyOnValidationError=True, ValidatesOnExceptions=True, ValidatesOnNotifyDataErrors=True}"
-                             Tag="e.g. 192.168.0.101"></TextBox>
-                </Grid>
-                <TextBlock Style="{StaticResource EditorRowGridTitleFollowing}" Width="60" Text="{DynamicResource Port}"></TextBlock>
-                <Grid Style="{StaticResource EditorRowGridInput}">
-                    <TextBox Text="{Binding New.Port, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, NotifyOnValidationError=True, ValidatesOnExceptions=True, ValidatesOnNotifyDataErrors=True}"
-                             MinWidth="50" HorizontalAlignment="Left"
-                             InputMethod.IsInputMethodEnabled="False"
-                             InputScope="Number"></TextBox>
+                <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="Cloudflare Tunnel"></TextBlock>
+                <Grid Style="{StaticResource EditorRowGridInput}" Width="Auto">
+                    <CheckBox Content="Use embedded cloudflared (connect via Cloudflare URL)"
+                              IsChecked="{Binding New.UseCloudflareTunnel}"
+                              Margin="0 5 0 0" />
                 </Grid>
             </StackPanel>
         </Grid>
 
-        <Grid Style="{StaticResource EditorRowGrid}">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="{DynamicResource 'Availability detection'}"></TextBlock>
-                <Grid Style="{StaticResource EditorRowGridInput}">
-                    <CheckBox Content="{DynamicResource 'Check if address is available before connect'}" 
-                              IsChecked="{Binding New.IsPingBeforeConnect}"
-                              Margin="0 5 0 0"></CheckBox>
-                </Grid>
-            </StackPanel>
-        </Grid>
-        
+        <StackPanel>
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding New.CanUseCloudflareTunnel}" Value="True" />
+                                <Condition Binding="{Binding New.UseCloudflareTunnel}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+
+            <Grid Style="{StaticResource EditorRowGrid}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="Cloudflare URL"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}" Width="350">
+                        <TextBox Text="{Binding New.CloudflareHostname, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, NotifyOnValidationError=True, ValidatesOnExceptions=True, ValidatesOnNotifyDataErrors=True}"
+                                 Tag="e.g. ssh.example.com or https://rdp.example.com" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Grid Style="{StaticResource EditorRowGrid}" Margin="0 0 0 6">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text=""></TextBlock>
+                    <TextBlock Style="{StaticResource TextBlockBase}" Width="460" TextWrapping="Wrap" Opacity="0.7"
+                               Text="Automatically spawns embedded cloudflared on a free local port and cleans it up when closed." />
+                </StackPanel>
+            </Grid>
+
+            <Grid Style="{StaticResource EditorRowGrid}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="Access Client ID"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}" Width="350">
+                        <TextBox Text="{Binding New.CloudflareServiceTokenId, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="Optional service token ID (leave blank for browser login)" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Grid Style="{StaticResource EditorRowGrid}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="Access Secret"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}" Width="350">
+                        <controls:PasswordInput Height="28"
+                                                Tag="Optional service token secret"
+                                                Password="{Binding New.CloudflareServiceTokenSecret, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel>
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding New.CanUseCloudflareTunnel}" Value="True" />
+                                <Condition Binding="{Binding New.UseCloudflareTunnel}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+
+            <Grid Style="{StaticResource EditorRowGrid}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="{DynamicResource Hostname}"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}">
+                        <TextBox Text="{Binding New.Address, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, NotifyOnValidationError=True, ValidatesOnExceptions=True, ValidatesOnNotifyDataErrors=True}"
+                                 Tag="e.g. 192.168.0.101"></TextBox>
+                    </Grid>
+                    <TextBlock Style="{StaticResource EditorRowGridTitleFollowing}" Width="60" Text="{DynamicResource Port}"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}">
+                        <TextBox Text="{Binding New.Port, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, NotifyOnValidationError=True, ValidatesOnExceptions=True, ValidatesOnNotifyDataErrors=True}"
+                                 MinWidth="50" HorizontalAlignment="Left"
+                                 InputMethod.IsInputMethodEnabled="False"
+                                 InputScope="Number"></TextBox>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Grid Style="{StaticResource EditorRowGrid}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource EditorRowGridTitle}" Text="{DynamicResource 'Availability detection'}"></TextBlock>
+                    <Grid Style="{StaticResource EditorRowGridInput}">
+                        <CheckBox Content="{DynamicResource 'Check if address is available before connect'}" 
+                                  IsChecked="{Binding New.IsPingBeforeConnect}"
+                                  Margin="0 5 0 0"></CheckBox>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
     </StackPanel>
 </UserControl>

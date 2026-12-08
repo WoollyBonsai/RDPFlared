@@ -125,5 +125,46 @@ namespace Tests.Service
 
             Assert.False(CloudflaredTunnelService.Instance.IsTunnelAlive(handle.TunnelId));
         }
+
+        [Fact]
+        public async Task SshAndSftp_SupportCloudflareTunnelModelAndLocalProxy()
+        {
+            var ssh = new SSH
+            {
+                DisplayName = "My SSH Tunnel",
+                UseCloudflareTunnel = true,
+                CloudflareHostname = "https://ssh.example.com/",
+                CloudflareServiceTokenId = "ssh-client-id",
+                CloudflareServiceTokenSecret = "ssh-secret-123",
+                UserName = "ubuntu",
+                Password = "pw",
+            };
+
+            Assert.True(ssh.CanUseCloudflareTunnel);
+            Assert.True(new SFTP().CanUseCloudflareTunnel);
+            Assert.Equal("cf://ssh.example.com (ubuntu)", ssh.SubTitle);
+            Assert.Equal(string.Empty, ssh[nameof(SSH.Address)]);
+            Assert.Equal(string.Empty, ssh[nameof(SSH.CloudflareHostname)]);
+            Assert.Contains("cf://ssh.example.com", ssh.BuildConnectionId());
+
+            ssh.EncryptToDatabaseLevel();
+            Assert.NotEqual("ssh-secret-123", ssh.CloudflareServiceTokenSecret);
+            var sshClone = JsonConvert.DeserializeObject<SSH>(JsonConvert.SerializeObject(ssh));
+            Assert.NotNull(sshClone);
+            sshClone!.DecryptToConnectLevel();
+            Assert.Equal("ssh-secret-123", sshClone.CloudflareServiceTokenSecret);
+
+            var handle = await CloudflaredTunnelService.Instance.EnsureTunnelForProtocolAsync(sshClone);
+            try
+            {
+                Assert.Equal("127.0.0.1", sshClone.Address);
+                Assert.Equal(handle.LocalPort.ToString(), sshClone.Port);
+                Assert.True(CloudflaredTunnelService.Instance.IsTunnelAlive(sshClone.ActiveTunnelId));
+            }
+            finally
+            {
+                CloudflaredTunnelService.Instance.StopTunnel(sshClone.ActiveTunnelId);
+            }
+        }
     }
 }

@@ -84,7 +84,7 @@ namespace _1RM.Model.Protocol.Base
 
         protected override string GetSubTitle()
         {
-            return string.IsNullOrEmpty(UserName) ? base.GetSubTitle() : $"{Address}:{Port} ({UserName})";
+            return string.IsNullOrEmpty(UserName) ? base.GetSubTitle() : $"{base.GetSubTitle()} ({UserName})";
         }
 
 
@@ -158,7 +158,7 @@ namespace _1RM.Model.Protocol.Base
         /// <returns></returns>
         public override string BuildConnectionId()
         {
-            return $"{Id}_{Address}:{Port}({MD5Helper.GetMd5Hash16BitString(Password)}@{UserName})";
+            return $"{base.BuildConnectionId()}({MD5Helper.GetMd5Hash16BitString(Password)}@{UserName})";
         }
     }
 }

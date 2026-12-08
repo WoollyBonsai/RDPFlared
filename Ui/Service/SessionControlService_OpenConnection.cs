@@ -318,19 +318,19 @@ namespace _1RM.Service
                 }
             }
 
-            // Start embedded cloudflared tunnel if enabled for RDP
-            if (protocolClone is RDP { UseCloudflareTunnel: true } rdpTunnel)
+            // Start embedded cloudflared tunnel if enabled for RDP / SSH / SFTP
+            if (protocolClone is ProtocolBaseWithAddressPort { UseCloudflareTunnel: true } tunnelProtocol)
             {
                 try
                 {
-                    await CloudflaredTunnelService.Instance.EnsureTunnelForRdpAsync(rdpTunnel);
+                    await CloudflaredTunnelService.Instance.EnsureTunnelForProtocolAsync(tunnelProtocol);
                 }
                 catch (Exception e)
                 {
                     SimpleLogHelper.Error(e);
                     Execute.OnUIThread(() =>
                         MessageBoxHelper.ErrorAlert(
-                            $"Failed to start Cloudflare Tunnel for '{rdpTunnel.GetNormalizedCloudflareHostname()}':\r\n{e.Message}",
+                            $"Failed to start Cloudflare Tunnel for '{tunnelProtocol.GetNormalizedCloudflareHostname()}':\r\n{e.Message}",
                             "Cloudflare Tunnel Error"));
                     return "";
                 }
@@ -369,7 +369,11 @@ namespace _1RM.Service
                     Port = ssh.Port,
                     UserName = ssh.UserName,
                     Password = ssh.Password,
-                    PrivateKey = ssh.PrivateKey
+                    PrivateKey = ssh.PrivateKey,
+                    UseCloudflareTunnel = ssh.UseCloudflareTunnel,
+                    CloudflareHostname = ssh.CloudflareHostname,
+                    CloudflareServiceTokenId = ssh.CloudflareServiceTokenId,
+                    CloudflareServiceTokenSecret = ssh.CloudflareServiceTokenSecret,
                 };
                 assignTabToken = await Connect(sftp, fromView, assignTabToken, tmpRunner.Name, assignCredentialName);
             }

@@ -88,6 +88,11 @@ namespace _1RM.Model.Protocol
             return true;
         }
 
+        public override bool ShowCloudflareTunnelInput()
+        {
+            return true;
+        }
+
         public override bool ShowPasswordInput()
         {
             return true;

@@ -30,17 +30,17 @@ namespace _1RM.Service
         public static void AddUnHostingWatch(Process? process, ProtocolBase protocol)
         {
             if (process == null) return;
-            var rdpTunnelId = (protocol as RDP)?.ActiveTunnelId;
+            var tunnelId = (protocol as ProtocolBaseWithAddressPort)?.ActiveTunnelId;
             var hasAfterScript = !string.IsNullOrWhiteSpace(protocol.CommandAfterDisconnected);
-            if (!hasAfterScript && string.IsNullOrWhiteSpace(rdpTunnelId)) return;
+            if (!hasAfterScript && string.IsNullOrWhiteSpace(tunnelId)) return;
             try
             {
                 // 添加对进程 PID 的监控，进程关闭时回调
                 process.Exited += (sender, args) =>
                 {
-                    if (!string.IsNullOrWhiteSpace(rdpTunnelId))
+                    if (!string.IsNullOrWhiteSpace(tunnelId))
                     {
-                        CloudflaredTunnelService.Instance.StopTunnel(rdpTunnelId);
+                        CloudflaredTunnelService.Instance.StopTunnel(tunnelId);
                     }
                     if (hasAfterScript)
                     {

@@ -377,6 +377,14 @@ namespace _1RM.Service
                 {
                     SimpleLogHelper.Error(e);
                 }
+                finally
+                {
+                    if (host.ProtocolServer is ProtocolBaseWithAddressPort { ActiveTunnelId: { } tid } tunnelServer)
+                    {
+                        CloudflaredTunnelService.Instance.StopTunnel(tid);
+                        tunnelServer.ActiveTunnelId = null;
+                    }
+                }
             }
         }
 

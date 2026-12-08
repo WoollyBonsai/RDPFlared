@@ -1,14 +1,14 @@
 # RDPFlared
 
-**RDPFlared** is a standalone Windows RDP viewer and remote session manager with **embedded `cloudflared`** support, built on top of [1Remote](https://github.com/1Remote/1Remote).
+**RDPFlared** is a standalone Windows RDP, SSH & SFTP client with **embedded `cloudflared`** support, built on top of [1Remote](https://github.com/1Remote/1Remote).
 
-Just enter your Cloudflare Tunnel RDP URL/hostname (e.g. `rdp.example.com` or `https://rdp.example.com`) and connect — **no need to manually run `cloudflared access rdp --hostname ... --url ...`**.
+Just enter your Cloudflare Tunnel URL/hostname (e.g. `rdp.example.com`, `ssh.example.com`, or `https://...`) and connect — **no need to manually run `cloudflared access rdp/ssh --hostname ... --url ...`**.
 
 ## Features
 
 - **Zero External `cloudflared` Setup**: Official Windows `cloudflared` (`2026.12.0`, SHA-256 verified) is embedded directly inside `RDPFlared.exe` and extracted automatically on demand.
-- **One-Click Cloudflare RDP Connections**: Enable **Cloudflare Tunnel** on any RDP server profile (or paste `cf://rdp.example.com` / `https://rdp.example.com` in Quick Connect `Alt + M`).
-- **Automatic Local Ephemeral Proxy & Cleanup**: Allocates a free `127.0.0.1:<port>`, starts `cloudflared access rdp --hostname <host> --url 127.0.0.1:<port>`, waits for the local listener, connects the RDP viewer, and cleanly terminates `cloudflared` when the session closes or the app exits.
+- **One-Click Cloudflare RDP, SSH & SFTP Connections**: Enable **Cloudflare Tunnel** on any RDP, SSH, or SFTP server profile (or paste `cf://host.example.com` / `https://host.example.com` in Quick Connect `Alt + M`).
+- **Automatic Local Ephemeral Proxy & Cleanup**: Allocates a free `127.0.0.1:<port>`, starts `cloudflared access rdp/ssh --hostname <host> --url 127.0.0.1:<port>`, waits for the local listener, connects the session, and cleanly terminates `cloudflared` when the session closes or the app exits.
 - **Cloudflare Access Support**: Works with both interactive browser-based Cloudflare Access logins and headless **Service Tokens** (`Access Client ID` + `Access Secret`, passed via environment variables).
 - **Full 1Remote Feature Set**: Tabbed multi-session UI, HiDPI & multi-monitor RDP scaling, credential vault, portable mode, SSH/VNC/SFTP/Telnet, and more.
 

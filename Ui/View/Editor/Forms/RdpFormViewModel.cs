@@ -11,12 +11,5 @@ namespace _1RM.View.Editor.Forms
         {
             New = protocolBase;
         }
-
-        public override bool CanSave()
-        {
-            if (New.UseCloudflareTunnel == true && !string.IsNullOrEmpty(New[nameof(New.CloudflareHostname)]))
-                return false;
-            return base.CanSave();
-        }
     }
 }

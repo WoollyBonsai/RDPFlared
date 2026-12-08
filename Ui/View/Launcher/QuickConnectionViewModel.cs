@@ -226,11 +226,12 @@ namespace _1RM.View.Launcher
                     bool useCloudflareTunnel = false;
                     string cloudflareHostname = "";
 
+                    var protocolTemplate = Protocols.FirstOrDefault(x => x.Protocol == protocol) ?? SelectedProtocol;
                     var isCloudflareUrl = CloudflaredTunnelHelper.HasCloudflareScheme(host)
                                           || host.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
                                           || host.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
-                    if (isCloudflareUrl && protocol == RDP.ProtocolName)
+                    if (isCloudflareUrl && protocolTemplate.ShowCloudflareTunnelInput())
                     {
                         var cfHost = CloudflaredTunnelHelper.NormalizeHostname(host);
                         if (!CloudflaredTunnelHelper.IsValidHostname(cfHost))
@@ -238,7 +239,7 @@ namespace _1RM.View.Launcher
                         useCloudflareTunnel = true;
                         cloudflareHostname = cfHost;
                         address = cfHost;
-                        port = "3389";
+                        port = protocolTemplate.Port;
                     }
                     else
                     {
@@ -267,15 +268,15 @@ namespace _1RM.View.Launcher
                     IoC.Get<LauncherWindowViewModel>().HideMe();
 
                     // create protocol
-                    var server = (Protocols.FirstOrDefault(x => x.Protocol == protocol) ?? SelectedProtocol).Clone();
+                    var server = protocolTemplate.Clone();
                     server.DisplayName = useCloudflareTunnel ? $"cf://{cloudflareHostname}" : host;
-                    if (server is RDP rdpServer && useCloudflareTunnel)
-                    {
-                        rdpServer.UseCloudflareTunnel = true;
-                        rdpServer.CloudflareHostname = cloudflareHostname;
-                    }
                     if (server is ProtocolBaseWithAddressPort protocolBaseWithAddressPort)
                     {
+                        if (useCloudflareTunnel)
+                        {
+                            protocolBaseWithAddressPort.UseCloudflareTunnel = true;
+                            protocolBaseWithAddressPort.CloudflareHostname = cloudflareHostname;
+                        }
                         protocolBaseWithAddressPort.Address = address;
                         if (string.IsNullOrWhiteSpace(port) == false)
                         {

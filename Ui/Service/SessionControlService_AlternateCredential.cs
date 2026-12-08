@@ -341,9 +341,9 @@ namespace _1RM.Service
 
             // check if it needs to ping before connect
             bool isPingBeforeConnect = protocol.IsPingBeforeConnect == true
-                                       // do not ping if rdp protocol and gateway or Cloudflare tunnel is used
+                                       // do not ping if rdp gateway or Cloudflare tunnel is used
                                        && protocol is not RDP { GatewayMode: EGatewayMode.UseTheseGatewayServerSettings }
-                                       && protocol is not RDP { UseCloudflareTunnel: true };
+                                       && protocol.UseCloudflareTunnel != true;
             // check if it needs to auto switch address
             var isAutoAlternateAddressSwitching = protocol.IsAutoAlternateAddressSwitching == true
                                                   // if any host or port in assignCredential，then disabled `AutoAlternateAddressSwitching`

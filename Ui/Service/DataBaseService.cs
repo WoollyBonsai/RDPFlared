@@ -23,6 +23,10 @@ namespace _1RM.Service
                     credential.EncryptToDatabaseLevel();
                 }
             }
+            if (server is ProtocolBaseWithAddressPort addrServer && !string.IsNullOrWhiteSpace(addrServer.CloudflareServiceTokenSecret))
+            {
+                addrServer.CloudflareServiceTokenSecret = UnSafeStringEncipher.EncryptOnce(addrServer.CloudflareServiceTokenSecret);
+            }
             switch (server)
             {
                 case SSH ssh when !string.IsNullOrWhiteSpace(ssh.PrivateKey):
@@ -30,12 +34,9 @@ namespace _1RM.Service
                         ssh.PrivateKey = UnSafeStringEncipher.EncryptOnce(ssh.PrivateKey);
                         break;
                     }
-                case RDP rdp:
+                case RDP rdp when !string.IsNullOrWhiteSpace(rdp.GatewayPassword):
                     {
-                        if (!string.IsNullOrWhiteSpace(rdp.GatewayPassword))
-                            rdp.GatewayPassword = UnSafeStringEncipher.EncryptOnce(rdp.GatewayPassword);
-                        if (!string.IsNullOrWhiteSpace(rdp.CloudflareServiceTokenSecret))
-                            rdp.CloudflareServiceTokenSecret = UnSafeStringEncipher.EncryptOnce(rdp.CloudflareServiceTokenSecret);
+                        rdp.GatewayPassword = UnSafeStringEncipher.EncryptOnce(rdp.GatewayPassword);
                         break;
                     }
 
@@ -62,17 +63,18 @@ namespace _1RM.Service
                     credential.DecryptToConnectLevel();
                 }
             }
+            if (server is ProtocolBaseWithAddressPort addrServer && !string.IsNullOrWhiteSpace(addrServer.CloudflareServiceTokenSecret))
+            {
+                addrServer.CloudflareServiceTokenSecret = UnSafeStringEncipher.DecryptOrReturnOriginalString(addrServer.CloudflareServiceTokenSecret);
+            }
             switch (server)
             {
                 case SSH ssh when !string.IsNullOrWhiteSpace(ssh.PrivateKey):
                     ssh.PrivateKey = UnSafeStringEncipher.DecryptOrReturnOriginalString(ssh.PrivateKey);
                     break;
 
-                case RDP rdp:
-                    if (!string.IsNullOrWhiteSpace(rdp.GatewayPassword))
-                        rdp.GatewayPassword = UnSafeStringEncipher.DecryptOrReturnOriginalString(rdp.GatewayPassword);
-                    if (!string.IsNullOrWhiteSpace(rdp.CloudflareServiceTokenSecret))
-                        rdp.CloudflareServiceTokenSecret = UnSafeStringEncipher.DecryptOrReturnOriginalString(rdp.CloudflareServiceTokenSecret);
+                case RDP rdp when !string.IsNullOrWhiteSpace(rdp.GatewayPassword):
+                    rdp.GatewayPassword = UnSafeStringEncipher.DecryptOrReturnOriginalString(rdp.GatewayPassword);
                     break;
 
                 case LocalApp app:

@@ -10,6 +10,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using _1RM.Model.Protocol;
+using _1RM.Model.Protocol.Base;
 using Shawn.Utils;
 
 namespace _1RM.Service.Cloudflared
@@ -193,34 +194,41 @@ namespace _1RM.Service.Cloudflared
             return _tunnels.TryGetValue(tunnelId, out var handle) && handle.IsAlive;
         }
 
-        public async Task<CloudflaredTunnelHandle> EnsureTunnelForRdpAsync(RDP rdp, CancellationToken cancellationToken = default)
+        public Task<CloudflaredTunnelHandle> EnsureTunnelForRdpAsync(RDP rdp, CancellationToken cancellationToken = default)
         {
-            if (!string.IsNullOrWhiteSpace(rdp.ActiveTunnelId)
-                && _tunnels.TryGetValue(rdp.ActiveTunnelId, out var existing)
+            return EnsureTunnelForProtocolAsync(rdp, cancellationToken);
+        }
+
+        public async Task<CloudflaredTunnelHandle> EnsureTunnelForProtocolAsync(ProtocolBaseWithAddressPort protocol, CancellationToken cancellationToken = default)
+        {
+            if (!string.IsNullOrWhiteSpace(protocol.ActiveTunnelId)
+                && _tunnels.TryGetValue(protocol.ActiveTunnelId, out var existing)
                 && existing.IsAlive
                 && IsLoopbackPortListening(existing.LocalPort))
             {
-                rdp.Address = "127.0.0.1";
-                rdp.Port = existing.LocalPort.ToString();
+                protocol.Address = "127.0.0.1";
+                protocol.Port = existing.LocalPort.ToString();
                 return existing;
             }
 
-            if (!string.IsNullOrWhiteSpace(rdp.ActiveTunnelId))
+            if (!string.IsNullOrWhiteSpace(protocol.ActiveTunnelId))
             {
-                StopTunnel(rdp.ActiveTunnelId);
-                rdp.ActiveTunnelId = null;
+                StopTunnel(protocol.ActiveTunnelId);
+                protocol.ActiveTunnelId = null;
             }
 
-            var hostname = rdp.GetNormalizedCloudflareHostname();
+            var accessMode = protocol is RDP ? "rdp" : "ssh";
+            var hostname = protocol.GetNormalizedCloudflareHostname();
             var handle = await StartTunnelAsync(
                 hostname,
-                rdp.CloudflareServiceTokenId,
-                rdp.CloudflareServiceTokenSecret,
-                cancellationToken).ConfigureAwait(false);
+                protocol.CloudflareServiceTokenId,
+                protocol.CloudflareServiceTokenSecret,
+                cancellationToken,
+                accessMode: accessMode).ConfigureAwait(false);
 
-            rdp.ActiveTunnelId = handle.TunnelId;
-            rdp.Address = "127.0.0.1";
-            rdp.Port = handle.LocalPort.ToString();
+            protocol.ActiveTunnelId = handle.TunnelId;
+            protocol.Address = "127.0.0.1";
+            protocol.Port = handle.LocalPort.ToString();
             return handle;
         }
 
@@ -229,7 +237,8 @@ namespace _1RM.Service.Cloudflared
             string? serviceTokenId = null,
             string? serviceTokenSecret = null,
             CancellationToken cancellationToken = default,
-            TimeSpan? startupTimeout = null)
+            TimeSpan? startupTimeout = null,
+            string accessMode = "rdp")
         {
             var normalizedHost = CloudflaredTunnelHelper.NormalizeHostname(hostname);
             if (!CloudflaredTunnelHelper.IsValidHostname(normalizedHost))
@@ -252,7 +261,7 @@ namespace _1RM.Service.Cloudflared
             };
 
             psi.ArgumentList.Add("access");
-            psi.ArgumentList.Add("rdp");
+            psi.ArgumentList.Add(string.IsNullOrWhiteSpace(accessMode) ? "tcp" : accessMode);
             psi.ArgumentList.Add("--hostname");
             psi.ArgumentList.Add(normalizedHost);
             psi.ArgumentList.Add("--url");

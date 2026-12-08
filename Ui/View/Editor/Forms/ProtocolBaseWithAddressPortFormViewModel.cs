@@ -23,6 +23,8 @@ namespace _1RM.View.Editor.Forms
         {
             if (!string.IsNullOrEmpty(New[nameof(New.Address)]))
                 return false;
+            if (New.UseCloudflareTunnel == true && !string.IsNullOrEmpty(New[nameof(New.CloudflareHostname)]))
+                return false;
             return base.CanSave();
         }
     }

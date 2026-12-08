@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using Newtonsoft.Json;
 using System.ComponentModel;
 using _1RM.Service;
+using _1RM.Service.Cloudflared;
 using Shawn.Utils;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
@@ -58,8 +59,94 @@ namespace _1RM.Model.Protocol.Base
 
         protected override string GetSubTitle()
         {
+            if (UseCloudflareTunnel == true)
+            {
+                var cfHost = GetNormalizedCloudflareHostname();
+                if (!string.IsNullOrWhiteSpace(cfHost))
+                {
+                    return $"cf://{cfHost}";
+                }
+            }
             return $"{Address}:{Port}";
         }
+
+        #region Cloudflare Tunnel
+
+        private bool? _useCloudflareTunnel = false;
+        [DefaultValue(false)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate, NullValueHandling = NullValueHandling.Ignore)]
+        public bool? UseCloudflareTunnel
+        {
+            get => _useCloudflareTunnel;
+            set
+            {
+                if (SetAndNotifyIfChanged(ref _useCloudflareTunnel, value))
+                {
+                    if (value == true && string.IsNullOrWhiteSpace(_cloudflareHostname) && !string.IsNullOrWhiteSpace(Address))
+                    {
+                        CloudflareHostname = Address;
+                    }
+                    RaisePropertyChanged(nameof(SubTitle));
+                    RaisePropertyChanged(nameof(Address));
+                    RaisePropertyChanged(nameof(CloudflareHostname));
+                }
+            }
+        }
+
+        private string _cloudflareHostname = "";
+        public string CloudflareHostname
+        {
+            get => _cloudflareHostname;
+            set
+            {
+                var oldNormalized = CloudflaredTunnelHelper.NormalizeHostname(_cloudflareHostname);
+                if (SetAndNotifyIfChanged(ref _cloudflareHostname, value))
+                {
+                    var normalized = CloudflaredTunnelHelper.NormalizeHostname(value);
+                    if (string.IsNullOrEmpty(DisplayName) || DisplayName == oldNormalized || DisplayName == _cloudflareHostname)
+                    {
+                        if (!string.IsNullOrEmpty(normalized))
+                        {
+                            DisplayName = normalized;
+                        }
+                    }
+                    RaisePropertyChanged(nameof(SubTitle));
+                    RaisePropertyChanged(nameof(Address));
+                }
+            }
+        }
+
+        private string _cloudflareServiceTokenId = "";
+        public string CloudflareServiceTokenId
+        {
+            get => _cloudflareServiceTokenId;
+            set => SetAndNotifyIfChanged(ref _cloudflareServiceTokenId, value);
+        }
+
+        private string _cloudflareServiceTokenSecret = "";
+        public string CloudflareServiceTokenSecret
+        {
+            get => _cloudflareServiceTokenSecret;
+            set => SetAndNotifyIfChanged(ref _cloudflareServiceTokenSecret, value);
+        }
+
+        [JsonIgnore]
+        public string? ActiveTunnelId { get; set; }
+
+        [JsonIgnore]
+        public bool CanUseCloudflareTunnel => ShowCloudflareTunnelInput();
+
+        public virtual bool ShowCloudflareTunnelInput()
+        {
+            return false;
+        }
+
+        public string GetNormalizedCloudflareHostname()
+        {
+            return CloudflaredTunnelHelper.NormalizeHostname(CloudflareHostname, Address);
+        }
+
+        #endregion Cloudflare Tunnel
 
 
         private ObservableCollection<Credential>? _alternateCredentials = new ObservableCollection<Credential>();
@@ -137,6 +224,11 @@ namespace _1RM.Model.Protocol.Base
         /// <returns></returns>
         public override string BuildConnectionId()
         {
+            if (UseCloudflareTunnel == true)
+            {
+                var cfHost = GetNormalizedCloudflareHostname();
+                return $"{Id}_cf://{cfHost}";
+            }
             return $"{Id}_{Address}:{Port}";
         }
 
@@ -150,9 +242,29 @@ namespace _1RM.Model.Protocol.Base
                 {
                     case nameof(Address):
                         {
+                            if (UseCloudflareTunnel == true && !string.IsNullOrWhiteSpace(GetNormalizedCloudflareHostname()))
+                            {
+                                return "";
+                            }
                             if (this.ShowAddressInput() && string.IsNullOrWhiteSpace(Address))
                             {
                                 return IoC.Translate(LanguageService.CAN_NOT_BE_EMPTY);
+                            }
+                            break;
+                        }
+                    case nameof(CloudflareHostname):
+                        {
+                            if (UseCloudflareTunnel == true)
+                            {
+                                var normalized = GetNormalizedCloudflareHostname();
+                                if (string.IsNullOrWhiteSpace(normalized))
+                                {
+                                    return IoC.Translate(LanguageService.CAN_NOT_BE_EMPTY);
+                                }
+                                if (!CloudflaredTunnelHelper.IsValidHostname(normalized))
+                                {
+                                    return "Invalid Cloudflare hostname or URL";
+                                }
                             }
                             break;
                         }
