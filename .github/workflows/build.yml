@@ -1,0 +1,33 @@
+name: Build RDPFlared
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Test
+        run: dotnet test Tests/Tests.csproj -c Debug
+
+      - name: Publish Standalone Single-File EXE
+        run: dotnet publish Ui/Ui.csproj -c Release -p:PublishProfile=x64-net100-self-contained
+
+      - name: Upload RDPFlared.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RDPFlared-win-x64
+          path: Ui/bin/Release/net10.0-windows-self-contained/publish/win-x64/RDPFlared.exe

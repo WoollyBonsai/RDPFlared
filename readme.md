@@ -1,0 +1,51 @@
+# RDPFlared
+
+**RDPFlared** is a standalone Windows RDP viewer and remote session manager with **embedded `cloudflared`** support, built on top of [1Remote](https://github.com/1Remote/1Remote).
+
+Just enter your Cloudflare Tunnel RDP URL/hostname (e.g. `rdp.example.com` or `https://rdp.example.com`) and connect — **no need to manually run `cloudflared access rdp --hostname ... --url ...`**.
+
+## Features
+
+- **Zero External `cloudflared` Setup**: Official Windows `cloudflared` (`2026.12.0`, SHA-256 verified) is embedded directly inside `RDPFlared.exe` and extracted automatically on demand.
+- **One-Click Cloudflare RDP Connections**: Enable **Cloudflare Tunnel** on any RDP server profile (or paste `cf://rdp.example.com` / `https://rdp.example.com` in Quick Connect `Alt + M`).
+- **Automatic Local Ephemeral Proxy & Cleanup**: Allocates a free `127.0.0.1:<port>`, starts `cloudflared access rdp --hostname <host> --url 127.0.0.1:<port>`, waits for the local listener, connects the RDP viewer, and cleanly terminates `cloudflared` when the session closes or the app exits.
+- **Cloudflare Access Support**: Works with both interactive browser-based Cloudflare Access logins and headless **Service Tokens** (`Access Client ID` + `Access Secret`, passed via environment variables).
+- **Full 1Remote Feature Set**: Tabbed multi-session UI, HiDPI & multi-monitor RDP scaling, credential vault, portable mode, SSH/VNC/SFTP/Telnet, and more.
+
+## Quick Start (Standalone EXE)
+
+1. Download or build `RDPFlared.exe` (self-contained single-file `win-x64` executable).
+2. Run `RDPFlared.exe` (pick **Portable mode** to keep all data & extracted `cloudflared.exe` in the same folder).
+3. Add an **RDP** connection, check **Use embedded cloudflared**, and enter your Cloudflare URL/hostname (e.g. `rdp.example.com`).
+4. Double-click to connect!
+
+## Build From Source (Standalone Clone)
+
+All dependencies (including `cloudflared` and libraries) are included directly in this repository — no `--recursive` flag or separate installs required:
+
+```powershell
+git clone https://github.com/WoollyBonsai/RDPFlared.git
+cd RDPFlared
+```
+
+### Prerequisites
+- Windows 10/11 (x64)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (and Visual Studio 2026 with **.NET desktop development** workload for IDE builds)
+
+### Build & Run
+```powershell
+dotnet build Ui/Ui.csproj -c Debug
+dotnet run --project Ui/Ui.csproj -c Debug
+```
+
+### Publish Standalone Single-File `RDPFlared.exe`
+```powershell
+dotnet publish Ui/Ui.csproj -c Release -p:PublishProfile=x64-net100-self-contained
+```
+Output executable: `Ui\bin\Release\net10.0-windows-self-contained\publish\win-x64\RDPFlared.exe`
+
+## License & Credits
+
+- Licensed under **GPL-3.0** ([LICENSE](LICENSE)).
+- Based on [1Remote](https://github.com/1Remote/1Remote) by Shawn Veck and contributors.
+- Embeds [cloudflared](https://github.com/cloudflare/cloudflared) by Cloudflare (Apache-2.0).
