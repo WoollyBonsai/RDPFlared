@@ -340,10 +340,13 @@ namespace _1RM.Service
             }
 
             // check if it needs to ping before connect
+            bool isWarpEnabled = false;
+            try { isWarpEnabled = IoC.Get<ConfigurationService>().General.WarpEnabled; } catch { /* unit tests without IoC */ }
             bool isPingBeforeConnect = protocol.IsPingBeforeConnect == true
-                                       // do not ping if rdp gateway or Cloudflare tunnel is used
+                                       // do not ping if rdp gateway, Cloudflare tunnel, or WARP proxy is used
                                        && protocol is not RDP { GatewayMode: EGatewayMode.UseTheseGatewayServerSettings }
-                                       && protocol.UseCloudflareTunnel != true;
+                                       && protocol.UseCloudflareTunnel != true
+                                       && !isWarpEnabled;
             // check if it needs to auto switch address
             var isAutoAlternateAddressSwitching = protocol.IsAutoAlternateAddressSwitching == true
                                                   // if any host or port in assignCredential，then disabled `AutoAlternateAddressSwitching`

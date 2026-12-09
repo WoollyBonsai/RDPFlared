@@ -72,7 +72,19 @@ namespace _1RM.View.Host
                         IoC.Get<LocalityService>().TabWindowWidth = this.ActualWidth;
                         IoC.Get<LocalityService>().TabWindowHeight = this.ActualHeight;
                     }
+                    if (MouseGrabService.Instance.IsLocked && Vm?.SelectedItem?.Content?.GetViewportElement() is { } el)
+                    {
+                        MouseGrabService.Instance.UpdateClipRectIfLocked(el, this);
+                    }
                     SimpleLogHelper.DebugInfo($"(Window size changed) Tab size change to:W = {this.ActualWidth}, H = {this.ActualHeight}");
+                };
+
+                LocationChanged += (_, _) =>
+                {
+                    if (MouseGrabService.Instance.IsLocked && Vm?.SelectedItem?.Content?.GetViewportElement() is { } el)
+                    {
+                        MouseGrabService.Instance.UpdateClipRectIfLocked(el, this);
+                    }
                 };
 
                 // remember window pos when size changed

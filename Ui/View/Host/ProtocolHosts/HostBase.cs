@@ -6,6 +6,8 @@ using System.Windows.Data;
 using System.Windows.Interop;
 using _1RM.Model;
 using _1RM.Model.Protocol.Base;
+using _1RM.Service;
+using _1RM.Utils;
 using _1RM.View.Settings;
 using Shawn.Utils;
 using Shawn.Utils.Wpf;
@@ -272,5 +274,49 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public Action<string>? OnClosed { get; set; } = null;
         public Action<string>? OnFullScreen2Window { get; set; } = null;
+
+        public virtual bool SupportsMouseLock => false;
+
+        public virtual FrameworkElement? GetViewportElement() => null;
+
+        public virtual void ApplyViewportBezel()
+        {
+        }
+
+        public bool LockMouse()
+        {
+            if (!SupportsMouseLock)
+                return false;
+            var el = GetViewportElement();
+            if (el == null)
+                return false;
+            var owner = ParentWindow ?? Window.GetWindow(this);
+            return MouseGrabService.Instance.LockToElement(el, owner);
+        }
+
+        public void ReleaseMouse()
+        {
+            MouseGrabService.Instance.Release();
+        }
+
+        public void ToggleMouseLock()
+        {
+            if (MouseGrabService.Instance.IsLocked)
+                ReleaseMouse();
+            else
+                LockMouse();
+        }
+
+        protected static int GetConfiguredBezelPx()
+        {
+            try
+            {
+                return Math.Clamp(IoC.Get<ConfigurationService>().General.SessionViewportBezelPx, 0, 32);
+            }
+            catch
+            {
+                return 6;
+            }
+        }
     }
 }

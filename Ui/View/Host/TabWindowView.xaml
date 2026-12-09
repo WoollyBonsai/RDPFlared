@@ -478,6 +478,28 @@
                 </ContextMenu>
             </StackPanel.ContextMenu>
 
+            <Button Command="{Binding CmdToggleMouseLock}"
+                    Focusable="False"
+                    Height="{x:Static host:TabWindowView.TITLE_BAR_HEIGHT}"
+                    Padding="8 0"
+                    VerticalAlignment="Top"
+                    Visibility="{Binding IsMouseLockSupported, Converter={StaticResource ConverterBool2Visible}}"
+                    ToolTip="Lock/release mouse inside remote screen (Ctrl+Alt+G or double-tap Right Ctrl) to hit Linux edges and corners">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ButtonBarPrimaryStyle}">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="Content" Value="Lock Mouse" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseLocked}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentMidBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                <Setter Property="Content" Value="Mouse Locked" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+
             <CheckBox ToolTip="{DynamicResource 'Always on top'}"
                       IsChecked="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}, Path=Topmost}">
                 <CheckBox.Style>

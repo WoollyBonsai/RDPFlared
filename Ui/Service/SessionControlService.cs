@@ -15,6 +15,7 @@ using Stylet;
 using ProtocolHostStatus = _1RM.View.Host.ProtocolHosts.ProtocolHostStatus;
 using _1RM.Service.Cloudflared;
 using _1RM.Service.DataSource;
+using _1RM.Service.Warp;
 using _1RM.Service.Locality;
 using _1RM.Service.DataSource.DAO.Dapper;
 
@@ -56,6 +57,7 @@ namespace _1RM.Service
             }
             this.CloseProtocolHostAsync(_connectionId2Hosts.Keys.ToArray());
             CloudflaredTunnelService.Instance.StopAllTunnels();
+            Socks5ForwarderService.Instance.StopAll();
         }
 
         private string _lastTabToken = "";
@@ -379,10 +381,18 @@ namespace _1RM.Service
                 }
                 finally
                 {
-                    if (host.ProtocolServer is ProtocolBaseWithAddressPort { ActiveTunnelId: { } tid } tunnelServer)
+                    if (host.ProtocolServer is ProtocolBaseWithAddressPort tunnelServer)
                     {
-                        CloudflaredTunnelService.Instance.StopTunnel(tid);
-                        tunnelServer.ActiveTunnelId = null;
+                        if (!string.IsNullOrWhiteSpace(tunnelServer.ActiveTunnelId))
+                        {
+                            CloudflaredTunnelService.Instance.StopTunnel(tunnelServer.ActiveTunnelId);
+                            tunnelServer.ActiveTunnelId = null;
+                        }
+                        if (!string.IsNullOrWhiteSpace(tunnelServer.ActiveWarpForwarderId))
+                        {
+                            Socks5ForwarderService.Instance.StopForwarder(tunnelServer.ActiveWarpForwarderId);
+                            tunnelServer.ActiveWarpForwarderId = null;
+                        }
                     }
                 }
             }

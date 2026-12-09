@@ -8,6 +8,7 @@
                          xmlns:view="clr-namespace:_1RM.View"
                          xmlns:styles="clr-namespace:Shawn.Utils.WpfResources.Theme.Styles;assembly=Shawn.Utils.WpfResources"
                          xmlns:service="clr-namespace:_1RM.Service"
+                         xmlns:warp="clr-namespace:_1RM.Service.Warp"
                          xmlns:Rm="clr-namespace:_1RM"
                          xmlns:locality="clr-namespace:_1RM.Service.Locality"
                          mc:Ignorable="d"
@@ -68,6 +69,38 @@
             <!-- System Button Area -->
             <StackPanel Grid.Row="0"
                         Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Command="{Binding CmdToggleWarp}"
+                        Content="{Binding WarpButtonLabel}"
+                        ToolTip="{Binding WarpTooltip}"
+                        Height="25"
+                        Margin="0 5 8 0"
+                        Padding="10 0"
+                        VerticalAlignment="Top"
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ButtonBarPrimaryStyle}">
+                            <Setter Property="Background" Value="#2D2D30" />
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WarpState}" Value="{x:Static warp:WarpStatus.Connected}">
+                                    <Setter Property="Background" Value="#F38020" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding WarpState}" Value="{x:Static warp:WarpStatus.Connecting}">
+                                    <Setter Property="Background" Value="{DynamicResource AccentMidBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding WarpState}" Value="{x:Static warp:WarpStatus.Error}">
+                                    <Setter Property="Background" Value="#B91C1C" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
                 <Grid Height="35" VerticalAlignment="Top" Margin="0 0 4 0">
                     <TextBox Width="150" Height="25" FontSize="12"
                              attachProperty:FocusExtension.IsFocused="{Binding MainFilterIsFocused}"

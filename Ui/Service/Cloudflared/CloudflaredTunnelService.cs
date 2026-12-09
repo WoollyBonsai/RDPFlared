@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using _1RM.Model.Protocol;
 using _1RM.Model.Protocol.Base;
+using _1RM.Service.Warp;
 using Shawn.Utils;
 
 namespace _1RM.Service.Cloudflared
@@ -273,6 +274,14 @@ namespace _1RM.Service.Cloudflared
             {
                 psi.Environment["TUNNEL_SERVICE_TOKEN_ID"] = serviceTokenId.Trim();
                 psi.Environment["TUNNEL_SERVICE_TOKEN_SECRET"] = serviceTokenSecret.Trim();
+            }
+
+            if (CloudflareWarpService.Instance.IsConnected)
+            {
+                var proxyUri = $"socks5://127.0.0.1:{CloudflareWarpService.Instance.SocksPort}";
+                psi.Environment["ALL_PROXY"] = proxyUri;
+                psi.Environment["HTTPS_PROXY"] = proxyUri;
+                SimpleLogHelper.Info($"CloudflaredTunnelService: Routing '{normalizedHost}' through WARP ({proxyUri}).");
             }
 
             var process = new Process

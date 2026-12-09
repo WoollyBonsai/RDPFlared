@@ -10,6 +10,8 @@ Just enter your Cloudflare Tunnel URL/hostname (e.g. `rdp.example.com`, `ssh.exa
 - **One-Click Cloudflare RDP, SSH & SFTP Connections**: Enable **Cloudflare Tunnel** on any RDP, SSH, or SFTP server profile (or paste `cf://host.example.com` / `https://host.example.com` in Quick Connect `Alt + M`).
 - **Automatic Local Ephemeral Proxy & Cleanup**: Allocates a free `127.0.0.1:<port>`, starts `cloudflared access rdp/ssh --hostname <host> --url 127.0.0.1:<port>`, waits for the local listener, connects the session, and cleanly terminates `cloudflared` when the session closes or the app exits.
 - **Cloudflare Access Support**: Works with both interactive browser-based Cloudflare Access logins and headless **Service Tokens** (`Access Client ID` + `Access Secret`, passed via environment variables).
+- **Cloudflare 1.1.1.1 WARP Toggle (Firewall-Resilient)**: Built-in **WARP 1.1.1.1** toggle powered by an embedded MASQUE client ([usque](https://github.com/Diniboy1123/usque) v4.2.1, HTTP/2 over TCP port 443 by default with automatic QUIC fallback) so restrictive college/corporate firewalls that block UDP WireGuard or dynamic DDNS domains won't drop connections mid-session. Routes both `cloudflared` and direct DDNS RDP/SSH/SFTP/VNC sessions through WARP with remote DNS (`1.1.1.1` / `1.0.0.1`).
+- **Linux Corner/Edge Bezel & Mouse Lock Hotkey**: Configurable viewport bezel (default `6 px`) around embedded RDP/VNC sessions so auto-hide docks and hot corners stay easy to trigger, plus Minecraft-style cursor confinement (`Lock Mouse` toolbar/context option or `Ctrl + Alt + G` / double-tap `Right Ctrl` to lock/release).
 - **Full 1Remote Feature Set**: Tabbed multi-session UI, HiDPI & multi-monitor RDP scaling, credential vault, portable mode, SSH/VNC/SFTP/Telnet, and more.
 
 ## Quick Start (Standalone EXE)
@@ -48,4 +50,4 @@ Output executable: `Ui\bin\Release\net10.0-windows-self-contained\publish\win-x6
 
 - Licensed under **GPL-3.0** ([LICENSE](LICENSE)).
 - Based on [1Remote](https://github.com/1Remote/1Remote) by Shawn Veck and contributors.
-- Embeds [cloudflared](https://github.com/cloudflare/cloudflared) by Cloudflare (Apache-2.0).
+- Embeds [cloudflared](https://github.com/cloudflare/cloudflared) by Cloudflare (Apache-2.0) and [usque](https://github.com/Diniboy1123/usque) (MIT).

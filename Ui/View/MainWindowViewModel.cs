@@ -3,6 +3,7 @@ using _1RM.Service;
 using _1RM.Service.DataSource;
 using _1RM.Service.DataSource.DAO;
 using _1RM.Service.Locality;
+using _1RM.Service.Warp;
 using _1RM.Utils;
 using _1RM.Utils.Tracing;
 using _1RM.View.Editor;
@@ -192,6 +193,70 @@ namespace _1RM.View
             SourceService = sourceService;
             ConfigurationService = configurationService;
             CurrentView = IoC.Get<ConfigurationService>().General.ServerViewStatus;
+            CloudflareWarpService.Instance.StatusChanged += _ =>
+            {
+                Execute.OnUIThread(() =>
+                {
+                    RaisePropertyChanged(nameof(WarpState));
+                    RaisePropertyChanged(nameof(WarpButtonLabel));
+                    RaisePropertyChanged(nameof(WarpTooltip));
+                });
+            };
+        }
+
+        public WarpStatus WarpState => CloudflareWarpService.Instance.Status;
+
+        public string WarpButtonLabel => CloudflareWarpService.Instance.Status switch
+        {
+            WarpStatus.Connected => "WARP 1.1.1.1 ON",
+            WarpStatus.Connecting => "WARP Connecting...",
+            WarpStatus.Error => "WARP Error",
+            _ => "WARP OFF"
+        };
+
+        public string WarpTooltip => CloudflareWarpService.Instance.Status switch
+        {
+            WarpStatus.Connected => $"Cloudflare 1.1.1.1 WARP connected ({CloudflareWarpService.Instance.ActiveTransport}, socks5://127.0.0.1:{CloudflareWarpService.Instance.SocksPort}). Click to disconnect.",
+            WarpStatus.Connecting => "Connecting to Cloudflare 1.1.1.1 WARP...",
+            WarpStatus.Error => $"WARP error: {CloudflareWarpService.Instance.LastError} (Click to retry)",
+            _ => "Click to enable built-in Cloudflare 1.1.1.1 WARP (bypasses college firewall / DDNS blocks)"
+        };
+
+        private RelayCommand? _cmdToggleWarp;
+        public RelayCommand CmdToggleWarp
+        {
+            get
+            {
+                return _cmdToggleWarp ??= new RelayCommand(async _ =>
+                {
+                    if (CloudflareWarpService.Instance.Status == WarpStatus.Connecting)
+                        return;
+
+                    if (ConfigurationService.General.WarpEnabled || CloudflareWarpService.Instance.IsConnected)
+                    {
+                        ConfigurationService.General.WarpEnabled = false;
+                        ConfigurationService.Save();
+                        await CloudflareWarpService.Instance.StopAsync();
+                    }
+                    else
+                    {
+                        ConfigurationService.General.WarpEnabled = true;
+                        ConfigurationService.Save();
+                        try
+                        {
+                            await CloudflareWarpService.Instance.StartAsync(ConfigurationService.General.WarpUseHttp2FirewallSafe);
+                        }
+                        catch (Exception ex)
+                        {
+                            SimpleLogHelper.Error(ex);
+                            ConfigurationService.General.WarpEnabled = false;
+                            ConfigurationService.Save();
+                            MessageBoxHelper.ErrorAlert($"Failed to start 1.1.1.1 WARP:\r\n{ex.Message}", "Cloudflare WARP");
+                        }
+                    }
+                    IoC.Get<TaskTrayService>().ReloadTaskTrayContextMenu();
+                });
+            }
         }
 
         public Action? OnMainWindowViewLoaded = null;

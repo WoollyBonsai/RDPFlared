@@ -14,6 +14,7 @@ using _1RM.Model.Protocol.Base;
 using _1RM.Model.ProtocolRunner;
 using _1RM.Model.ProtocolRunner.Default;
 using _1RM.Service.Cloudflared;
+using _1RM.Service.Warp;
 using _1RM.Utils;
 using _1RM.View;
 using _1RM.View.Host;
@@ -30,9 +31,11 @@ namespace _1RM.Service
         public static void AddUnHostingWatch(Process? process, ProtocolBase protocol)
         {
             if (process == null) return;
-            var tunnelId = (protocol as ProtocolBaseWithAddressPort)?.ActiveTunnelId;
+            var addrProtocol = protocol as ProtocolBaseWithAddressPort;
+            var tunnelId = addrProtocol?.ActiveTunnelId;
+            var warpForwarderId = addrProtocol?.ActiveWarpForwarderId;
             var hasAfterScript = !string.IsNullOrWhiteSpace(protocol.CommandAfterDisconnected);
-            if (!hasAfterScript && string.IsNullOrWhiteSpace(tunnelId)) return;
+            if (!hasAfterScript && string.IsNullOrWhiteSpace(tunnelId) && string.IsNullOrWhiteSpace(warpForwarderId)) return;
             try
             {
                 // 添加对进程 PID 的监控，进程关闭时回调
@@ -41,6 +44,10 @@ namespace _1RM.Service
                     if (!string.IsNullOrWhiteSpace(tunnelId))
                     {
                         CloudflaredTunnelService.Instance.StopTunnel(tunnelId);
+                    }
+                    if (!string.IsNullOrWhiteSpace(warpForwarderId))
+                    {
+                        Socks5ForwarderService.Instance.StopForwarder(warpForwarderId);
                     }
                     if (hasAfterScript)
                     {

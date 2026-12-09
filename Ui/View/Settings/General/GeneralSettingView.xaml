@@ -195,6 +195,42 @@
                     <CheckBox Grid.Column="1" IsChecked="{Binding TabWindowSetFocusToLocalDesktopOnMouseLeaveRdpWindow, Mode=TwoWay}" Content="{DynamicResource 'Set focus to local desktop when the mouse is moved out of RDP desktop'}" VerticalAlignment="Center"></CheckBox>
                 </Grid>
 
+                <TextBlock Text="Cloudflare WARP &amp; Linux Edge / Mouse Lock" Style="{StaticResource BlockTitleColumn}" />
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column1"></ColumnDefinition>
+                        <ColumnDefinition MinWidth="280" SharedSizeGroup="GeneralColumn2"></ColumnDefinition>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column3"></ColumnDefinition>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding WarpUseHttp2FirewallSafe, Mode=TwoWay}"
+                              Content="WARP Firewall-Safe Mode (MASQUE HTTP/2 over TCP 443 — prevents college firewall drops)"
+                              VerticalAlignment="Center" />
+                </Grid>
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column1"></ColumnDefinition>
+                        <ColumnDefinition MinWidth="280" MaxWidth="500" SharedSizeGroup="GeneralColumn2"></ColumnDefinition>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column3"></ColumnDefinition>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource TextBlockTitleColumn}" Text="Viewport Bezel (px)"></TextBlock>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Slider Width="180" Minimum="0" Maximum="24" TickFrequency="2" IsSnapToTickEnabled="True"
+                                Value="{Binding SessionViewportBezelPx, Mode=TwoWay}" VerticalAlignment="Center" />
+                        <TextBlock Margin="10 0 0 0" VerticalAlignment="Center"
+                                   Text="{Binding SessionViewportBezelPx, StringFormat={}{0} px}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column1"></ColumnDefinition>
+                        <ColumnDefinition MinWidth="280" SharedSizeGroup="GeneralColumn2"></ColumnDefinition>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column3"></ColumnDefinition>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding AutoLockMouseInRemoteSession, Mode=TwoWay}"
+                              Content="Auto-lock mouse inside RDP/VNC viewport on click (release with Ctrl+Alt+G or double-tap Right Ctrl)"
+                              VerticalAlignment="Center" />
+                </Grid>
+
                 <TextBlock Text="Misc" Style="{StaticResource BlockTitleColumn}" />
                 <Grid Style="{StaticResource GridOneRow}">
                     <Grid.ColumnDefinitions>

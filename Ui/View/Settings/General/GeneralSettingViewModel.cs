@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using _1RM.Model;
 using _1RM.Service;
 using _1RM.Utils;
 using _1RM.Utils.Tracing;
@@ -163,6 +164,44 @@ namespace _1RM.View.Settings.General
                 {
                     _configurationService.Save();
                     IoC.Get<SessionControlService>().UpdateTabFocusWatchers();
+                }
+            }
+        }
+
+        public bool WarpUseHttp2FirewallSafe
+        {
+            get => _configurationService.General.WarpUseHttp2FirewallSafe;
+            set
+            {
+                if (SetAndNotifyIfChanged(ref _configurationService.General.WarpUseHttp2FirewallSafe, value))
+                {
+                    _configurationService.Save();
+                }
+            }
+        }
+
+        public int SessionViewportBezelPx
+        {
+            get => _configurationService.General.SessionViewportBezelPx;
+            set
+            {
+                var clamped = Math.Clamp(value, 0, 32);
+                if (SetAndNotifyIfChanged(ref _configurationService.General.SessionViewportBezelPx, clamped))
+                {
+                    _configurationService.Save();
+                    GlobalEventHelper.OnSessionViewportBezelChanged?.Invoke();
+                }
+            }
+        }
+
+        public bool AutoLockMouseInRemoteSession
+        {
+            get => _configurationService.General.AutoLockMouseInRemoteSession;
+            set
+            {
+                if (SetAndNotifyIfChanged(ref _configurationService.General.AutoLockMouseInRemoteSession, value))
+                {
+                    _configurationService.Save();
                 }
             }
         }

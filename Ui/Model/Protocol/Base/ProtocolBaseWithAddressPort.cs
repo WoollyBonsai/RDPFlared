@@ -134,6 +134,15 @@ namespace _1RM.Model.Protocol.Base
         public string? ActiveTunnelId { get; set; }
 
         [JsonIgnore]
+        public string? ActiveWarpForwarderId { get; set; }
+
+        [JsonIgnore]
+        public string? WarpTargetAddress { get; set; }
+
+        [JsonIgnore]
+        public string? WarpTargetPort { get; set; }
+
+        [JsonIgnore]
         public bool CanUseCloudflareTunnel => ShowCloudflareTunnelInput();
 
         public virtual bool ShowCloudflareTunnelInput()

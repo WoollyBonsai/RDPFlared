@@ -1,7 +1,9 @@
 ﻿using _1RM.Model;
 using _1RM.Model.Protocol;
+using _1RM.Service;
 using _1RM.Service.Cloudflared;
 using _1RM.Service.Locality;
+using _1RM.Service.Warp;
 using _1RM.Utils;
 using _1RM.Utils.RdpFile;
 using _1RM.Utils.WindowsApi;
@@ -43,6 +45,8 @@ namespace _1RM.View.Host.ProtocolHosts
 
     internal class AxMsRdpClient9NotSafeForScriptingEx : AxMSTSCLib.AxMsRdpClient9NotSafeForScripting
     {
+        public Action? OnMouseActivated;
+
         protected override void WndProc(ref System.Windows.Forms.Message m)
         {
             // Falsifying the response to WM_GETOBJECT to resolve issue #1053 that the RDP client to crash when using the word capture feature
@@ -60,6 +64,7 @@ namespace _1RM.View.Host.ProtocolHosts
                     SimpleLogHelper.Debug("AxMsRdpClient9NotSafeForScriptingEx.WndProc: Focus");
                     this.Focus();
                 }
+                OnMouseActivated?.Invoke();
             }
             base.WndProc(ref m);
         }
@@ -112,12 +117,39 @@ namespace _1RM.View.Host.ProtocolHosts
             return view!;
         }
 
+        public override bool SupportsMouseLock => true;
+
+        public override FrameworkElement? GetViewportElement() => RdpHost;
+
+        public override void ApplyViewportBezel()
+        {
+            Execute.OnUIThread(() =>
+            {
+                var bezel = GetConfiguredBezelPx();
+                RdpHost.Margin = new Thickness(bezel);
+                MouseGrabService.Instance.UpdateClipRectIfLocked(RdpHost, ParentWindow ?? Window.GetWindow(this));
+            });
+        }
+
+        private void OnBezelSettingChanged()
+        {
+            ApplyViewportBezel();
+            ReSizeRdpToControlSize();
+        }
+
         private AxMsRdpClient09Host(RDP rdp, double width = 0, double height = 0) : base(rdp, true)
         {
             InitializeComponent();
+            ApplyViewportBezel();
+            GlobalEventHelper.OnSessionViewportBezelChanged += OnBezelSettingChanged;
 
 
             MenuItems.Add(new System.Windows.Controls.Separator());
+            MenuItems.Add(new System.Windows.Controls.MenuItem()
+            {
+                Header = "Lock / Release Mouse (Ctrl+Alt+G)",
+                Command = new RelayCommand((o) => { ToggleMouseLock(); }, o => HasConnected)
+            });
             MenuItems.Add(new System.Windows.Controls.MenuItem()
             {
                 Header = "Ctrl + Alt + Del",
@@ -244,6 +276,8 @@ namespace _1RM.View.Host.ProtocolHosts
         {
             // only reconnects are blocked here, this method still releases the control
             _isDisposed = true;
+            GlobalEventHelper.OnSessionViewportBezelChanged -= OnBezelSettingChanged;
+            ReleaseMouse();
             // unconditional and idempotent: after the timers are disposed, any late SizeChanged
             // or Elapsed must not touch them again (the 3s fallback path skips the normal teardown)
             ParentWindowResize_StopWatch();
@@ -276,6 +310,11 @@ namespace _1RM.View.Host.ProtocolHosts
             {
                 CloudflaredTunnelService.Instance.StopTunnel(_rdpSettings.ActiveTunnelId);
                 _rdpSettings.ActiveTunnelId = null;
+            }
+            if (!string.IsNullOrWhiteSpace(_rdpSettings.ActiveWarpForwarderId))
+            {
+                Socks5ForwarderService.Instance.StopForwarder(_rdpSettings.ActiveWarpForwarderId);
+                _rdpSettings.ActiveWarpForwarderId = null;
             }
             SimpleLogHelper.Debug($"Dispose done {this.GetType().Name}({this.GetHashCode()})");
         }
@@ -360,6 +399,17 @@ namespace _1RM.View.Host.ProtocolHosts
             {
                 _controlAutoReconnectInProgress = false;
                 _rdpClient = new AxMsRdpClient9NotSafeForScriptingEx();
+                _rdpClient.OnMouseActivated = () =>
+                {
+                    try
+                    {
+                        if (IoC.Get<ConfigurationService>().General.AutoLockMouseInRemoteSession && HasConnected)
+                        {
+                            Execute.OnUIThread(() => LockMouse());
+                        }
+                    }
+                    catch { /* ignored */ }
+                };
 
                 SimpleLogHelper.Debug("RDP Host: init new AxMsRdpClient9NotSafeForScriptingEx()");
 
@@ -669,11 +719,14 @@ namespace _1RM.View.Host.ProtocolHosts
                             }
                             else
                             {
+                                var bezel = GetConfiguredBezelPx();
+                                var innerWidth = Math.Max(100, width - bezel * 2);
+                                var innerHeight = Math.Max(100, height - bezel * 2);
                                 // round half-up matches the wpf host pixel rounding (DoubleUtil.DoubleToInt),
                                 // keeping the init size identical to the control one instead of off by one
-                                _rdpClient.DesktopWidth = (int)Math.Round(width * (_primaryScaleFactor / 100.0), MidpointRounding.AwayFromZero);
-                                _rdpClient.DesktopHeight = (int)Math.Round(height * (_primaryScaleFactor / 100.0), MidpointRounding.AwayFromZero);
-                                SimpleLogHelper.DebugInfo(@$"RDP Host: init Display set DesktopWidth = {width} * {(_primaryScaleFactor / 100.0):F3} = {_rdpClient.DesktopWidth},  DesktopHeight = {height} * {(_primaryScaleFactor / 100.0):F3} = {_rdpClient.DesktopHeight},     RdpControl.Width = {_rdpClient.Width}, RdpControl.Height = {_rdpClient.Height}");
+                                _rdpClient.DesktopWidth = (int)Math.Round(innerWidth * (_primaryScaleFactor / 100.0), MidpointRounding.AwayFromZero);
+                                _rdpClient.DesktopHeight = (int)Math.Round(innerHeight * (_primaryScaleFactor / 100.0), MidpointRounding.AwayFromZero);
+                                SimpleLogHelper.DebugInfo(@$"RDP Host: init Display set DesktopWidth = {innerWidth} * {(_primaryScaleFactor / 100.0):F3} = {_rdpClient.DesktopWidth},  DesktopHeight = {innerHeight} * {(_primaryScaleFactor / 100.0):F3} = {_rdpClient.DesktopHeight},     RdpControl.Width = {_rdpClient.Width}, RdpControl.Height = {_rdpClient.Height}");
                                 if (_primaryScaleFactor > 100)
                                 {
                                     // size compensation since https://github.com/1Remote/1Remote/issues/537

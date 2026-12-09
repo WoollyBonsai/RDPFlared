@@ -72,6 +72,9 @@ namespace _1RM.Service
         public string PuttyDirPath => Path.Combine(BaseDirPathForLocality, "PuTTY");
         public string CloudflaredDirPath => Path.Combine(BaseDirPathForLocality, "Cloudflared");
         public string CloudflaredExePath => Path.Combine(CloudflaredDirPath, "cloudflared.exe");
+        public string WarpDirPath => Path.Combine(BaseDirPathForLocality, "Warp");
+        public string WarpExePath => Path.Combine(WarpDirPath, "usque.exe");
+        public string WarpConfigPath => Path.Combine(WarpDirPath, "config.json");
         #endregion
     }
 }

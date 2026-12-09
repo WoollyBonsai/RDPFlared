@@ -11,6 +11,7 @@ using _1RM.Model.ProtocolRunner;
 using _1RM.Model.ProtocolRunner.Default;
 using _1RM.Service.Cloudflared;
 using _1RM.Service.Locality;
+using _1RM.Service.Warp;
 using _1RM.Utils;
 using _1RM.Utils.Tracing;
 using _1RM.View;
@@ -318,7 +319,26 @@ namespace _1RM.Service
                 }
             }
 
-            // Start embedded cloudflared tunnel if enabled for RDP / SSH / SFTP
+            // Ensure Cloudflare WARP is active if enabled globally (to bypass firewall/DDNS restrictions)
+            if (_configurationService.General.WarpEnabled && protocolClone is ProtocolBaseWithAddressPort)
+            {
+                try
+                {
+                    await CloudflareWarpService.Instance.StartAsync(_configurationService.General.WarpUseHttp2FirewallSafe);
+                }
+                catch (Exception e)
+                {
+                    SimpleLogHelper.Error(e);
+                    Execute.OnUIThread(() =>
+                        MessageBoxHelper.ErrorAlert(
+                            $"Failed to start 1.1.1.1 WARP tunnel:\r\n{e.Message}",
+                            "Cloudflare WARP Error"));
+                    return "";
+                }
+            }
+
+            // Start embedded cloudflared tunnel if enabled for RDP / SSH / SFTP,
+            // or route direct TCP traffic through WARP SOCKS5 when WARP is enabled.
             if (protocolClone is ProtocolBaseWithAddressPort { UseCloudflareTunnel: true } tunnelProtocol)
             {
                 try
@@ -334,6 +354,21 @@ namespace _1RM.Service
                             "Cloudflare Tunnel Error"));
                     return "";
                 }
+            }
+            else if (_configurationService.General.WarpEnabled
+                     && protocolClone is ProtocolBaseWithAddressPort warpProtocol
+                     && warpProtocol.ShowAddressInput()
+                     && !string.IsNullOrWhiteSpace(warpProtocol.Address))
+            {
+                warpProtocol.WarpTargetAddress ??= warpProtocol.Address;
+                warpProtocol.WarpTargetPort ??= warpProtocol.Port;
+                var forwarder = Socks5ForwarderService.Instance.StartForwarder(
+                    warpProtocol.WarpTargetAddress,
+                    warpProtocol.GetPort(),
+                    () => CloudflareWarpService.Instance.SocksPort);
+                warpProtocol.ActiveWarpForwarderId = forwarder.ForwarderId;
+                warpProtocol.Address = "127.0.0.1";
+                warpProtocol.Port = forwarder.LocalPort.ToString();
             }
 
             // dispatch for specified protocol
@@ -365,8 +400,8 @@ namespace _1RM.Service
                     ColorHex = ssh.ColorHex,
                     IconBase64 = ssh.IconBase64,
                     DisplayName = ssh.DisplayName + " (SFTP)",
-                    Address = ssh.Address,
-                    Port = ssh.Port,
+                    Address = ssh.WarpTargetAddress ?? ssh.Address,
+                    Port = ssh.WarpTargetPort ?? ssh.Port,
                     UserName = ssh.UserName,
                     Password = ssh.Password,
                     PrivateKey = ssh.PrivateKey,

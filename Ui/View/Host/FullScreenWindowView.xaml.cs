@@ -6,6 +6,7 @@ using _1RM.Model;
 using _1RM.Model.Protocol;
 using _1RM.Service;
 using _1RM.Service.Locality;
+using _1RM.Utils;
 using _1RM.View.Host.ProtocolHosts;
 using Shawn.Utils;
 using Shawn.Utils.Interface;
@@ -70,6 +71,16 @@ namespace _1RM.View.Host
 
             Loaded += OnWindowLoaded;
             Closed += OnWindowClosed;
+            MouseGrabService.Instance.EnsureHotkeyHookInstalled();
+            MouseGrabService.Instance.HotkeyLockRequested += OnMouseHotkeyLockRequested;
+        }
+
+        private void OnMouseHotkeyLockRequested()
+        {
+            if (this.IsActive && this.IsVisible && Host?.SupportsMouseLock == true)
+            {
+                Host.LockMouse();
+            }
         }
 
         private void OnWindowLoaded(object sender, RoutedEventArgs e)
@@ -83,6 +94,8 @@ namespace _1RM.View.Host
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
+            MouseGrabService.Instance.HotkeyLockRequested -= OnMouseHotkeyLockRequested;
+            MouseGrabService.Instance.Release();
             if (Host != null)
             {
                 IoC.Get<SessionControlService>().CloseProtocolHostAsync(Host.ConnectionId);

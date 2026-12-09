@@ -116,6 +116,17 @@ namespace _1RM.Service
 
                 _taskTrayIcon.ContextMenuStrip = new System.Windows.Forms.ContextMenuStrip();
 
+                var warpToggle = new System.Windows.Forms.ToolStripMenuItem(
+                    IoC.Get<ConfigurationService>().General.WarpEnabled
+                        ? "1.1.1.1 WARP: ON (Click to disable)"
+                        : "1.1.1.1 WARP: OFF (Click to enable)");
+                warpToggle.Click += (sender, args) =>
+                {
+                    Execute.OnUIThread(() => IoC.Get<MainWindowViewModel>().CmdToggleWarp.Execute());
+                };
+                _taskTrayIcon.ContextMenuStrip.Items.Add(warpToggle);
+                _taskTrayIcon.ContextMenuStrip.Items.Add("-");
+
                 if (IoC.Get<ConfigurationService>().General.ShowRecentlySessionInTray)
                 {
                     var protocolBaseViewModels = IoC.Get<GlobalData>().VmItemList.OrderByDescending(x => x.LastConnectTime).Take(20).ToArray();

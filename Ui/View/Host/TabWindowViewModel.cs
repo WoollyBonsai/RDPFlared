@@ -42,7 +42,26 @@ namespace _1RM.View.Host
             Token = DateTime.Now.Ticks.ToString();
             Items.CollectionChanged += ItemsOnCollectionChanged;
             InitTabSwitchingTimer();
+            MouseGrabService.Instance.EnsureHotkeyHookInstalled();
+            MouseGrabService.Instance.LockStateChanged += OnMouseLockStateChanged;
+            MouseGrabService.Instance.HotkeyLockRequested += OnMouseHotkeyLockRequested;
         }
+
+        private void OnMouseLockStateChanged(bool locked)
+        {
+            Execute.OnUIThread(() => RaisePropertyChanged(nameof(IsMouseLocked)));
+        }
+
+        private void OnMouseHotkeyLockRequested()
+        {
+            if (View.IsActive && SelectedItem?.Content?.SupportsMouseLock == true)
+            {
+                SelectedItem.Content.LockMouse();
+            }
+        }
+
+        public bool IsMouseLockSupported => SelectedItem?.Content?.SupportsMouseLock == true;
+        public bool IsMouseLocked => MouseGrabService.Instance.IsLocked && View.IsActive;
 
         private void ItemsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -65,6 +84,9 @@ namespace _1RM.View.Host
 
         public void Dispose()
         {
+            MouseGrabService.Instance.LockStateChanged -= OnMouseLockStateChanged;
+            MouseGrabService.Instance.HotkeyLockRequested -= OnMouseHotkeyLockRequested;
+            MouseGrabService.Instance.Release();
             _timer_ObserveTabSwitching.Elapsed -= _awaitTabSwitchingHandler;
             _timer_ObserveTabSwitching.Stop();
             _timer_ObserveTabSwitching.Dispose();
@@ -154,6 +176,8 @@ namespace _1RM.View.Host
                         }
                     }
                     RaisePropertyChanged(nameof(WindowResizeMode));
+                    RaisePropertyChanged(nameof(IsMouseLockSupported));
+                    MouseGrabService.Instance.Release();
                 }
             }
         }
@@ -259,6 +283,18 @@ namespace _1RM.View.Host
 
 
         #region CMD
+
+        private RelayCommand? _cmdToggleMouseLock;
+        public RelayCommand CmdToggleMouseLock
+        {
+            get
+            {
+                return _cmdToggleMouseLock ??= new RelayCommand((o) =>
+                {
+                    SelectedItem?.Content?.ToggleMouseLock();
+                }, o => SelectedItem?.Content?.SupportsMouseLock == true);
+            }
+        }
 
         private RelayCommand? _cmdHostGoFullScreen;
         public RelayCommand CmdHostGoFullScreen

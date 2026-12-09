@@ -8,7 +8,9 @@ using _1RM.Model;
 using _1RM.Service;
 using _1RM.Service.Cloudflared;
 using _1RM.Service.DataSource;
+using _1RM.Service.Warp;
 using _1RM.Service.Locality;
+using _1RM.Utils;
 using _1RM.Utils.Tracing;
 using _1RM.View;
 using _1RM.View.ErrorReport;
@@ -110,6 +112,21 @@ namespace _1RM
             // init Database here after ui init, to show alert if db connection goes wrong.
             AppInitHelper.InitOnLaunch();
             IoC.Get<TaskTrayService>().TaskTrayInit();
+            var cfg = IoC.Get<ConfigurationService>().General;
+            if (cfg.WarpEnabled)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await CloudflareWarpService.Instance.StartAsync(cfg.WarpUseHttp2FirewallSafe);
+                    }
+                    catch (Exception ex)
+                    {
+                        SimpleLogHelper.Warning($"Bootstrapper: Auto-start WARP failed: {ex.Message}");
+                    }
+                });
+            }
         }
 
 
@@ -124,6 +141,10 @@ namespace _1RM
             IoC.Get<TaskTrayService>().TaskTrayDispose();
             IoC.Get<SessionControlService>()?.Release();
             CloudflaredTunnelService.Instance.StopAllTunnels();
+            Socks5ForwarderService.Instance.StopAll();
+            CloudflareWarpService.Instance.Stop();
+            MouseGrabService.Instance.Release();
+            MouseGrabService.Instance.UninstallHotkeyHook();
             if (IoC.Get<LauncherWindowViewModel>()?.View != null)
                 IoC.Get<LauncherWindowViewModel>()?.RequestClose();
             if (IoC.Get<MainWindowViewModel>()?.View != null)

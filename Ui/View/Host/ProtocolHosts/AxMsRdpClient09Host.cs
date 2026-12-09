@@ -14,6 +14,7 @@ using Shawn.Utils.Wpf.Controls;
 using Stylet;
 using _1RM.Service;
 using _1RM.Service.Cloudflared;
+using _1RM.Service.Warp;
 using _1RM.Utils.Tracing;
 
 namespace _1RM.View.Host.ProtocolHosts
@@ -184,6 +185,28 @@ namespace _1RM.View.Host.ProtocolHosts
                 // the tab may have been closed while the addresses were probed
                 if (_isDisposed) return;
 
+                var cfg = IoC.Get<ConfigurationService>().General;
+                if (cfg.WarpEnabled)
+                {
+                    try
+                    {
+                        await CloudflareWarpService.Instance.StartAsync(cfg.WarpUseHttp2FirewallSafe);
+                    }
+                    catch (Exception ex)
+                    {
+                        SimpleLogHelper.Error(ex);
+                        await Execute.OnUIThreadAsync(() =>
+                        {
+                            if (_isDisposed) return;
+                            GridMessageBox.Visibility = Visibility.Visible;
+                            TbMessageTitle.Visibility = Visibility.Collapsed;
+                            ShowMessage($"WARP tunnel error: {ex.Message}");
+                            Status = ProtocolHostStatus.Disconnected;
+                        });
+                        return;
+                    }
+                }
+
                 if (_rdpSettings.UseCloudflareTunnel == true)
                 {
                     try
@@ -203,6 +226,22 @@ namespace _1RM.View.Host.ProtocolHosts
                         });
                         return;
                     }
+                }
+                else if (cfg.WarpEnabled && !string.IsNullOrWhiteSpace(_rdpSettings.WarpTargetAddress))
+                {
+                    if (!string.IsNullOrWhiteSpace(_rdpSettings.ActiveWarpForwarderId))
+                    {
+                        Socks5ForwarderService.Instance.StopForwarder(_rdpSettings.ActiveWarpForwarderId);
+                        _rdpSettings.ActiveWarpForwarderId = null;
+                    }
+                    var targetPort = int.TryParse(_rdpSettings.WarpTargetPort, out var tp) ? tp : _rdpSettings.GetPort();
+                    var fwd = Socks5ForwarderService.Instance.StartForwarder(
+                        _rdpSettings.WarpTargetAddress,
+                        targetPort,
+                        () => CloudflareWarpService.Instance.SocksPort);
+                    _rdpSettings.ActiveWarpForwarderId = fwd.ForwarderId;
+                    _rdpSettings.Address = "127.0.0.1";
+                    _rdpSettings.Port = fwd.LocalPort.ToString();
                 }
 
                 if (_isDisposed) return;

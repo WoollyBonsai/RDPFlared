@@ -101,6 +101,22 @@ namespace _1RM.Service
         [DefaultValue(0)]
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
         public int FileTransmitDateTimeFormat = 0;
+
+        [DefaultValue(false)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public bool WarpEnabled = false;
+
+        [DefaultValue(true)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public bool WarpUseHttp2FirewallSafe = true;
+
+        [DefaultValue(6)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public int SessionViewportBezelPx = 6;
+
+        [DefaultValue(false)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public bool AutoLockMouseInRemoteSession = false;
     }
 
     public class LauncherConfig

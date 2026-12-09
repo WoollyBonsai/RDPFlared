@@ -28,19 +28,56 @@ namespace _1RM.View.Host.ProtocolHosts
             return view!;
         }
 
+        public override bool SupportsMouseLock => true;
+
+        public override FrameworkElement? GetViewportElement() => VncFormsHost;
+
+        public override void ApplyViewportBezel()
+        {
+            Execute.OnUIThread(() =>
+            {
+                var bezel = GetConfiguredBezelPx();
+                VncFormsHost.Margin = new Thickness(bezel);
+                MouseGrabService.Instance.UpdateClipRectIfLocked(VncFormsHost, ParentWindow ?? Window.GetWindow(this));
+            });
+        }
+
+        private void OnBezelSettingChanged()
+        {
+            ApplyViewportBezel();
+        }
+
         private VncHost(VNC vnc) : base(vnc, false)
         {
             InitializeComponent();
+            ApplyViewportBezel();
+            GlobalEventHelper.OnSessionViewportBezelChanged += OnBezelSettingChanged;
             GridMessageBox.Visibility = Visibility.Collapsed;
             GridLoading.Visibility = Visibility.Visible;
 
 
             Vnc.ConnectComplete += OnConnected;
             Vnc.ConnectionLost += OnConnectionLost;
+            Vnc.MouseDown += (_, _) =>
+            {
+                try
+                {
+                    if (IoC.Get<ConfigurationService>().General.AutoLockMouseInRemoteSession && Status == ProtocolHostStatus.Connected)
+                    {
+                        Execute.OnUIThread(() => LockMouse());
+                    }
+                }
+                catch { /* ignored */ }
+            };
 
             _vncBase = vnc;
 
             MenuItems.Add(new System.Windows.Controls.Separator());
+            MenuItems.Add(new System.Windows.Controls.MenuItem()
+            {
+                Header = "Lock / Release Mouse (Ctrl+Alt+G)",
+                Command = new RelayCommand((o) => { ToggleMouseLock(); }, o => Status == ProtocolHostStatus.Connected)
+            });
             MenuItems.Add(new System.Windows.Controls.MenuItem()
             {
                 Header = "Ctrl + Alt + Del",
@@ -132,6 +169,8 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public override void Close()
         {
+            GlobalEventHelper.OnSessionViewportBezelChanged -= OnBezelSettingChanged;
+            ReleaseMouse();
             Status = ProtocolHostStatus.Disconnected;
             if (Vnc.IsConnected)
                 Vnc.Disconnect();

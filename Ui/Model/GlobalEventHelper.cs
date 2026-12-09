@@ -62,6 +62,8 @@ namespace _1RM.Model
         /// </summary>
         public static Action? OnScreenResolutionChanged { get; set; } = null;
 
+        public static Action? OnSessionViewportBezelChanged { get; set; } = null;
+
         public delegate void OnFilterChangedDelegate(string filterString = "");
     }
 }

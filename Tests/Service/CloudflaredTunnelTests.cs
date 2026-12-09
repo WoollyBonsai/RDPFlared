@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Tests.Service
 {
+    [Collection("AppPathHelperSerial")]
     public class CloudflaredTunnelTests : IDisposable
     {
         private readonly AppPathHelper _originalAppPathHelper;
