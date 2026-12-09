@@ -138,5 +138,39 @@ namespace Tests.Service
                 Socks5ForwarderService.Instance.StopForwarder(fwd.ForwarderId);
             }
         }
+
+        [Fact]
+        public void MouseGrabService_DefaultAndCustomShortcut_MatchesExactModifiersAndValidatesSafely()
+        {
+            var svc = MouseGrabService.Instance;
+            try
+            {
+                svc.ConfigureShortcut(MouseGrabService.DefaultModifiers, MouseGrabService.DefaultKey);
+                Assert.Equal(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt | System.Windows.Input.ModifierKeys.Shift, svc.HotkeyModifiers);
+                Assert.Equal(System.Windows.Input.Key.M, svc.HotkeyKey);
+                Assert.Equal("Ctrl + Alt + Shift + M", svc.HotkeyDisplayString);
+
+                int vkM = System.Windows.Input.KeyInterop.VirtualKeyFromKey(System.Windows.Input.Key.M);
+                int vkRCtrl = 0xA3;
+                Assert.True(svc.MatchesShortcut(vkM, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt | System.Windows.Input.ModifierKeys.Shift));
+                Assert.False(svc.MatchesShortcut(vkM, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt));
+                Assert.False(svc.MatchesShortcut(vkRCtrl, System.Windows.Input.ModifierKeys.None));
+
+                // Plain typing key without modifier must be rejected; standalone function key allowed
+                Assert.False(MouseGrabService.IsValidShortcut(System.Windows.Input.ModifierKeys.None, System.Windows.Input.Key.M));
+                Assert.True(MouseGrabService.IsValidShortcut(System.Windows.Input.ModifierKeys.None, System.Windows.Input.Key.Scroll));
+                Assert.True(MouseGrabService.IsValidShortcut(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift, System.Windows.Input.Key.K));
+
+                Assert.True(svc.ConfigureShortcut(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift, System.Windows.Input.Key.F9));
+                Assert.Equal("Ctrl + Shift + F9", svc.HotkeyDisplayString);
+                int vkF9 = System.Windows.Input.KeyInterop.VirtualKeyFromKey(System.Windows.Input.Key.F9);
+                Assert.True(svc.MatchesShortcut(vkF9, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift));
+                Assert.False(svc.MatchesShortcut(vkM, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt | System.Windows.Input.ModifierKeys.Shift));
+            }
+            finally
+            {
+                svc.ConfigureShortcut(MouseGrabService.DefaultModifiers, MouseGrabService.DefaultKey);
+            }
+        }
     }
 }

@@ -41,6 +41,61 @@ namespace _1RM.View.Settings.General
                 }
             }
         }
+
+        private void TbMouseLockShortcut_OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            MouseGrabService.Instance.IsRecordingSuspended = true;
+            if (sender is TextBox tb)
+            {
+                tb.Text = "Press shortcut... (Esc to cancel)";
+            }
+        }
+
+        private void TbMouseLockShortcut_OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            MouseGrabService.Instance.IsRecordingSuspended = false;
+            if (sender is TextBox tb && DataContext is GeneralSettingViewModel vm)
+            {
+                tb.Text = vm.MouseLockHotkeyText;
+            }
+        }
+
+        private void TbMouseLockShortcut_OnPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            e.Handled = true;
+            if (DataContext is not GeneralSettingViewModel vm || sender is not TextBox tb)
+                return;
+
+            var key = e.Key switch
+            {
+                Key.System => e.SystemKey,
+                Key.ImeProcessed => e.ImeProcessedKey,
+                Key.DeadCharProcessed => e.DeadCharProcessedKey,
+                _ => e.Key
+            };
+
+            var modifiers = Keyboard.Modifiers;
+            if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin))
+                modifiers |= ModifierKeys.Windows;
+
+            if (modifiers == ModifierKeys.None && key == Key.Escape)
+            {
+                Keyboard.ClearFocus();
+                return;
+            }
+
+            if (MouseGrabService.IsModifierKey(key))
+                return;
+
+            if (vm.SetMouseLockShortcut(modifiers, key))
+            {
+                Keyboard.ClearFocus();
+            }
+            else
+            {
+                tb.Text = "Add Ctrl/Alt/Shift/Win (or use F1-F24, Pause, ScrollLock)";
+            }
+        }
     }
 
 

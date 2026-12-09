@@ -64,6 +64,8 @@ namespace _1RM.Model
 
         public static Action? OnSessionViewportBezelChanged { get; set; } = null;
 
+        public static Action? OnMouseLockHotkeyChanged { get; set; } = null;
+
         public delegate void OnFilterChangedDelegate(string filterString = "");
     }
 }

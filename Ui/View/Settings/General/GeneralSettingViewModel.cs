@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Windows.Input;
 using _1RM.Model;
 using _1RM.Service;
 using _1RM.Utils;
@@ -205,6 +206,33 @@ namespace _1RM.View.Settings.General
                 }
             }
         }
+
+        public string MouseLockHotkeyText => MouseGrabService.Instance.HotkeyDisplayString;
+
+        public string AutoLockMouseLabel => $"Auto-lock mouse inside RDP/VNC viewport on click (toggle with {MouseLockHotkeyText})";
+
+        public bool SetMouseLockShortcut(ModifierKeys modifiers, Key key)
+        {
+            if (!MouseGrabService.IsValidShortcut(modifiers, key))
+                return false;
+
+            if (!MouseGrabService.Instance.ConfigureShortcut(modifiers, key))
+                return false;
+
+            _configurationService.General.MouseLockHotkeyModifiers = modifiers;
+            _configurationService.General.MouseLockHotkeyKey = key;
+            _configurationService.Save();
+            RaisePropertyChanged(nameof(MouseLockHotkeyText));
+            RaisePropertyChanged(nameof(AutoLockMouseLabel));
+            GlobalEventHelper.OnMouseLockHotkeyChanged?.Invoke();
+            return true;
+        }
+
+        private RelayCommand? _cmdResetMouseLockHotkey = null;
+        public RelayCommand CmdResetMouseLockHotkey => _cmdResetMouseLockHotkey ??= new RelayCommand((_) =>
+        {
+            SetMouseLockShortcut(MouseGrabService.DefaultModifiers, MouseGrabService.DefaultKey);
+        });
 
         private RelayCommand? _cmdExploreTo = null;
         public RelayCommand CmdExploreTo

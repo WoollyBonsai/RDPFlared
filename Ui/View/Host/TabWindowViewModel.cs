@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Timers;
 using Dragablz;
+using _1RM.Model;
 using _1RM.Service;
 using _1RM.Utils;
 using _1RM.Utils.WindowsApi;
@@ -45,6 +46,12 @@ namespace _1RM.View.Host
             MouseGrabService.Instance.EnsureHotkeyHookInstalled();
             MouseGrabService.Instance.LockStateChanged += OnMouseLockStateChanged;
             MouseGrabService.Instance.HotkeyLockRequested += OnMouseHotkeyLockRequested;
+            GlobalEventHelper.OnMouseLockHotkeyChanged += OnMouseLockHotkeyChanged;
+        }
+
+        private void OnMouseLockHotkeyChanged()
+        {
+            Execute.OnUIThread(() => RaisePropertyChanged(nameof(MouseLockToolTip)));
         }
 
         private void OnMouseLockStateChanged(bool locked)
@@ -62,6 +69,7 @@ namespace _1RM.View.Host
 
         public bool IsMouseLockSupported => SelectedItem?.Content?.SupportsMouseLock == true;
         public bool IsMouseLocked => MouseGrabService.Instance.IsLocked && View.IsActive;
+        public string MouseLockToolTip => $"Lock/release mouse inside remote screen ({MouseGrabService.Instance.HotkeyDisplayString}) to hit Linux edges and corners";
 
         private void ItemsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -86,6 +94,7 @@ namespace _1RM.View.Host
         {
             MouseGrabService.Instance.LockStateChanged -= OnMouseLockStateChanged;
             MouseGrabService.Instance.HotkeyLockRequested -= OnMouseHotkeyLockRequested;
+            GlobalEventHelper.OnMouseLockHotkeyChanged -= OnMouseLockHotkeyChanged;
             MouseGrabService.Instance.Release();
             _timer_ObserveTabSwitching.Elapsed -= _awaitTabSwitchingHandler;
             _timer_ObserveTabSwitching.Stop();

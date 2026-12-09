@@ -12,6 +12,7 @@ using _1RM.View.Settings;
 using Shawn.Utils;
 using Shawn.Utils.Wpf;
 using Shawn.Utils.WpfResources.Theme.Styles;
+using Stylet;
 
 namespace _1RM.View.Host.ProtocolHosts
 {
@@ -248,6 +249,7 @@ namespace _1RM.View.Host.ProtocolHosts
         /// </summary>
         public virtual void Close()
         {
+            DetachMouseLockMenuEvents();
             this.OnClosed?.Invoke(ConnectionId);
         }
 
@@ -274,6 +276,36 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public Action<string>? OnClosed { get; set; } = null;
         public Action<string>? OnFullScreen2Window { get; set; } = null;
+
+        private MenuItem? _mouseLockMenuItem;
+
+        protected void AddMouseLockMenuItem(Func<bool> canExecute)
+        {
+            MenuItems.Add(new Separator());
+            _mouseLockMenuItem = new MenuItem()
+            {
+                Header = GetMouseLockMenuHeader(),
+                Command = new RelayCommand((o) => { ToggleMouseLock(); }, o => canExecute())
+            };
+            MenuItems.Add(_mouseLockMenuItem);
+            GlobalEventHelper.OnMouseLockHotkeyChanged -= UpdateMouseLockMenuHeader;
+            GlobalEventHelper.OnMouseLockHotkeyChanged += UpdateMouseLockMenuHeader;
+        }
+
+        protected void DetachMouseLockMenuEvents()
+        {
+            GlobalEventHelper.OnMouseLockHotkeyChanged -= UpdateMouseLockMenuHeader;
+        }
+
+        private void UpdateMouseLockMenuHeader()
+        {
+            if (_mouseLockMenuItem == null)
+                return;
+            Execute.OnUIThread(() => _mouseLockMenuItem.Header = GetMouseLockMenuHeader());
+        }
+
+        private static string GetMouseLockMenuHeader()
+            => $"Lock / Release Mouse ({MouseGrabService.Instance.HotkeyDisplayString})";
 
         public virtual bool SupportsMouseLock => false;
 

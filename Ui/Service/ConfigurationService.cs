@@ -117,6 +117,14 @@ namespace _1RM.Service
         [DefaultValue(false)]
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
         public bool AutoLockMouseInRemoteSession = false;
+
+        [DefaultValue(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public ModifierKeys MouseLockHotkeyModifiers = ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift;
+
+        [DefaultValue(Key.M)]
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
+        public Key MouseLockHotkeyKey = Key.M;
     }
 
     public class LauncherConfig

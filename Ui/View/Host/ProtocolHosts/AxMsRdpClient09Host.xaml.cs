@@ -144,12 +144,7 @@ namespace _1RM.View.Host.ProtocolHosts
             GlobalEventHelper.OnSessionViewportBezelChanged += OnBezelSettingChanged;
 
 
-            MenuItems.Add(new System.Windows.Controls.Separator());
-            MenuItems.Add(new System.Windows.Controls.MenuItem()
-            {
-                Header = "Lock / Release Mouse (Ctrl+Alt+G)",
-                Command = new RelayCommand((o) => { ToggleMouseLock(); }, o => HasConnected)
-            });
+            AddMouseLockMenuItem(() => HasConnected);
             MenuItems.Add(new System.Windows.Controls.MenuItem()
             {
                 Header = "Ctrl + Alt + Del",
@@ -277,6 +272,7 @@ namespace _1RM.View.Host.ProtocolHosts
             // only reconnects are blocked here, this method still releases the control
             _isDisposed = true;
             GlobalEventHelper.OnSessionViewportBezelChanged -= OnBezelSettingChanged;
+            DetachMouseLockMenuEvents();
             ReleaseMouse();
             // unconditional and idempotent: after the timers are disposed, any late SizeChanged
             // or Elapsed must not touch them again (the 3s fallback path skips the normal teardown)

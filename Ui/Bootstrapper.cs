@@ -113,6 +113,7 @@ namespace _1RM
             AppInitHelper.InitOnLaunch();
             IoC.Get<TaskTrayService>().TaskTrayInit();
             var cfg = IoC.Get<ConfigurationService>().General;
+            MouseGrabService.Instance.ConfigureShortcut(cfg.MouseLockHotkeyModifiers, cfg.MouseLockHotkeyKey);
             if (cfg.WarpEnabled)
             {
                 _ = Task.Run(async () =>

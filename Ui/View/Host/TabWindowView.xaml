@@ -484,7 +484,7 @@
                     Padding="8 0"
                     VerticalAlignment="Top"
                     Visibility="{Binding IsMouseLockSupported, Converter={StaticResource ConverterBool2Visible}}"
-                    ToolTip="Lock/release mouse inside remote screen (Ctrl+Alt+G or double-tap Right Ctrl) to hit Linux edges and corners">
+                    ToolTip="{Binding MouseLockToolTip}">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource ButtonBarPrimaryStyle}">
                         <Setter Property="Background" Value="Transparent" />

@@ -226,8 +226,35 @@
                         <ColumnDefinition MinWidth="280" SharedSizeGroup="GeneralColumn2"></ColumnDefinition>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="Column3"></ColumnDefinition>
                     </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource TextBlockTitleColumn}" Text="Mouse Lock Shortcut"></TextBlock>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox x:Name="TbMouseLockShortcut"
+                                 MinWidth="200"
+                                 IsReadOnly="True"
+                                 IsReadOnlyCaretVisible="False"
+                                 IsUndoEnabled="False"
+                                 VerticalContentAlignment="Center"
+                                 Cursor="Hand"
+                                 Text="{Binding MouseLockHotkeyText, Mode=OneWay}"
+                                 ToolTip="Click and press any key combination (Esc to cancel; plain letters/numbers need a modifier key)"
+                                 GotKeyboardFocus="TbMouseLockShortcut_OnGotKeyboardFocus"
+                                 LostKeyboardFocus="TbMouseLockShortcut_OnLostKeyboardFocus"
+                                 PreviewKeyDown="TbMouseLockShortcut_OnPreviewKeyDown" />
+                        <Button Margin="10 0 0 0"
+                                Padding="10 4"
+                                Content="Reset"
+                                ToolTip="Reset to default (Ctrl + Alt + Shift + M)"
+                                Command="{Binding CmdResetMouseLockHotkey}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column1"></ColumnDefinition>
+                        <ColumnDefinition MinWidth="280" SharedSizeGroup="GeneralColumn2"></ColumnDefinition>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Column3"></ColumnDefinition>
+                    </Grid.ColumnDefinitions>
                     <CheckBox Grid.Column="1" IsChecked="{Binding AutoLockMouseInRemoteSession, Mode=TwoWay}"
-                              Content="Auto-lock mouse inside RDP/VNC viewport on click (release with Ctrl+Alt+G or double-tap Right Ctrl)"
+                              Content="{Binding AutoLockMouseLabel, Mode=OneWay}"
                               VerticalAlignment="Center" />
                 </Grid>
 

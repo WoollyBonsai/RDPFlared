@@ -72,12 +72,7 @@ namespace _1RM.View.Host.ProtocolHosts
 
             _vncBase = vnc;
 
-            MenuItems.Add(new System.Windows.Controls.Separator());
-            MenuItems.Add(new System.Windows.Controls.MenuItem()
-            {
-                Header = "Lock / Release Mouse (Ctrl+Alt+G)",
-                Command = new RelayCommand((o) => { ToggleMouseLock(); }, o => Status == ProtocolHostStatus.Connected)
-            });
+            AddMouseLockMenuItem(() => Status == ProtocolHostStatus.Connected);
             MenuItems.Add(new System.Windows.Controls.MenuItem()
             {
                 Header = "Ctrl + Alt + Del",
