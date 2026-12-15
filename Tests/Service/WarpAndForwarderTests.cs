@@ -52,6 +52,7 @@ namespace Tests.Service
         }
 
         [Fact]
+        [Trait("Category", "LiveNetwork")]
         public async Task CloudflareWarpService_RegistersAndStartsHttp2MasqueProxy_ThenStopsCleanly()
         {
             var socksPort = await CloudflareWarpService.Instance.StartAsync(useHttp2FirewallSafe: true);

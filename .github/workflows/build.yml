@@ -21,7 +21,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore & Test
-        run: dotnet test Tests/Tests.csproj -c Debug
+        run: dotnet test Tests/Tests.csproj -c Debug --filter "Category!=LiveNetwork"
 
       - name: Publish Standalone Single-File EXE
         run: dotnet publish Ui/Ui.csproj -c Release -p:PublishProfile=x64-net100-self-contained
