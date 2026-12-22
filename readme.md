@@ -53,4 +53,4 @@ Output executable: `Ui\bin\Release\net10.0-windows-self-contained\publish\win-x6
 - Embeds [cloudflared](https://github.com/cloudflare/cloudflared) by Cloudflare (Apache-2.0) and [usque](https://github.com/Diniboy1123/usque) (MIT).
 
 
-https://drive.google.com/file/d/1wSZ0f6HcSVZC_l_d8gt0uBj0x3hYAtHp/view
+https://drive.google.com/file/d/1wSZ0f6HcSVZC_l_d8gt0uBj0x3hYAtHp/view?usp=sharing
